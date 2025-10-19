@@ -1,6 +1,6 @@
-using System.Linq;
 using System.Numerics;
 using Content.Client.UserInterface.Controls;
+using Content.Client.Stylesheets;
 using Content.Shared.VendingMachines;
 using Content.Shared.Cargo.Components;
 using Content.Shared.Stacks;
@@ -14,7 +14,6 @@ using Content.Shared.Chemistry.Reagent;
 using FancyWindow = Content.Client.UserInterface.Controls.FancyWindow;
 using Robust.Client.UserInterface;
 using Content.Shared.IdentityManagement;
-using Robust.Client.Graphics;
 using Robust.Shared.Utility;
 
 namespace Content.Client.VendingMachines.UI
@@ -84,7 +83,7 @@ namespace Content.Client.VendingMachines.UI
             var item = new VendingMachineItem(protoID, text);
             _listItems[protoID] = (button, item);
             button.AddChild(item);
-            button.AddStyleClass("ButtonSquare");
+            button.AddStyleClass(StyleClass.ButtonSquare);
             button.Disabled = !_enabled || _amounts[protoID] == 0;
         }
 
