@@ -4,7 +4,7 @@ meta:
   engineVersion: 267.3.0
   forkId: ""
   forkVersion: ""
-  time: 11/28/2026 20:33:25
+  time: 11/28/2026 20:35:35
   entityCount: 497
 maps: []
 grids:
@@ -822,24 +822,32 @@ entities:
       rot: 1.5707963267948966 rad
       pos: 7.5,-2.5
       parent: 1
+    - type: DeviceLinkSink
+      invokeCounter: 1
   - uid: 35
     components:
     - type: Transform
       rot: 1.5707963267948966 rad
       pos: -0.5,-3.5
       parent: 1
+    - type: DeviceLinkSink
+      invokeCounter: 1
   - uid: 36
     components:
     - type: Transform
       rot: 1.5707963267948966 rad
       pos: 7.5,-3.5
       parent: 1
+    - type: DeviceLinkSink
+      invokeCounter: 1
   - uid: 38
     components:
     - type: Transform
       rot: 1.5707963267948966 rad
       pos: -0.5,-2.5
       parent: 1
+    - type: DeviceLinkSink
+      invokeCounter: 1
 - proto: AirlockGlassShuttle
   entities:
   - uid: 23
@@ -3433,6 +3441,20 @@ entities:
     - type: Transform
       pos: 6.805367,-4.5
       parent: 1
+    - type: DeviceLinkSource
+      linkedPorts:
+        36:
+        - - Status
+          - DoorBolt
+        33:
+        - - Status
+          - DoorBolt
+        35:
+        - - Status
+          - DoorBolt
+        38:
+        - - Status
+          - DoorBolt
     - type: Fixtures
       fixtures: {}
   - uid: 179
