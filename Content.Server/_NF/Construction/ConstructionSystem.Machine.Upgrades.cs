@@ -104,11 +104,6 @@ public sealed partial class ConstructionSystem
         return output;
     }
 
-    public void RefreshParts(EntityUid uid, MachineComponent component)
-    {
-        RefreshParts((uid, component));
-    }
-
     public void RefreshParts(Entity<MachineComponent> machine)
     {
         var parts = GetAllParts(machine.Comp);

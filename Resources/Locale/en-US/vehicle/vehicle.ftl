@@ -17,6 +17,6 @@ vehicle-verb-examinable-upgrades-message = Examine the vehicle upgrades
 # Frontier
 vehicle-upgrade-speed-increased = [color=yellow]Speed[/color] increased by {$percent}%.
 # Frontier
-vehicle-upgrade-speed-decreased = [color=yellow]Speed[/color] reduced by {percent}%.
+vehicle-upgrade-speed-decreased = [color=yellow]Speed[/color] reduced by {$percent}%.
 # Frontier
 vehicle-upgrade-speed-not-upgraded = [color=yellow]Speed[/color] not upgraded.
