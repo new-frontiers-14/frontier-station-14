@@ -4,7 +4,7 @@ meta:
   engineVersion: 267.3.0
   forkId: ""
   forkVersion: ""
-  time: 11/28/2026 20:49:03
+  time: 11/29/2026 02:44:31
   entityCount: 497
 maps: []
 grids:
@@ -845,6 +845,11 @@ entities:
     - type: Transform
       rot: 1.5707963267948966 rad
       pos: 3.5,-4.5
+      parent: 1
+  - uid: 105
+    components:
+    - type: Transform
+      pos: 5.5,-9.5
       parent: 1
 - proto: AirlockEngineeringLocked
   entities:
@@ -1884,9 +1889,9 @@ entities:
     - type: Transform
       pos: 2.5,2.5
       parent: 1
-- proto: ComputerTabletopComms
+- proto: ComputerTabletopId
   entities:
-  - uid: 105
+  - uid: 13
     components:
     - type: Transform
       pos: 7.5,-5.5
@@ -2934,7 +2939,7 @@ entities:
   - uid: 356
     components:
     - type: Transform
-      pos: 4.5,-5.5
+      pos: 6.5,-5.5
       parent: 1
 - proto: NFSignDock
   entities:
@@ -4009,11 +4014,6 @@ entities:
       parent: 1
 - proto: WallShuttleInterior
   entities:
-  - uid: 13
-    components:
-    - type: Transform
-      pos: 5.5,-9.5
-      parent: 1
   - uid: 30
     components:
     - type: Transform
