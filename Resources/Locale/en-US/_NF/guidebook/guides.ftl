@@ -98,7 +98,6 @@ guide-entry-shipyard-skipper = Skipper
 guide-entry-shipyard-spectre = Spectre
 guide-entry-shipyard-stellaris = Stellaris
 guide-entry-shipyard-surveyor = Surveyor
-guide-entry-shipyard-swordfish = Swordfish
 guide-entry-shipyard-vagabond = Vagabond
 
 # Medical Shipyard entries
@@ -148,6 +147,7 @@ guide-entry-shipyard-rogue = Rogue
 guide-entry-shipyard-templar = Templar
 
 # Blackmarket Shipyard entries
+guide-entry-shipyard-swordfish = Swordfish
 guide-entry-shipyard-triage = Triage
 guide-entry-shipyard-voltage = Voltage
 
