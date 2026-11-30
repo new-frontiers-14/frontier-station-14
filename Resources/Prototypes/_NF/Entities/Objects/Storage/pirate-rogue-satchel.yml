@@ -12,7 +12,7 @@
   - type: ItemSlots #adjust how items are stored
     slots:
       throwingKnifeSlot1:
-        name: clothing-neck-throwingKnife-1
+        name: clothing-backpack-throwingKnife-1
         insertVerbText: sheath-insert-verb
         ejectVerbText: sheath-eject-verb
         insertSound: /Audio/Items/sheath.ogg
@@ -23,7 +23,7 @@
         priority: 4
         ejectOnBreak: true
       throwingKnifeSlot2:
-        name: clothing-neck-throwingKnife-2
+        name: clothing-backpack-throwingKnife-2
         insertVerbText: sheath-insert-verb
         ejectVerbText: sheath-eject-verb
         insertSound: /Audio/Items/sheath.ogg
@@ -34,7 +34,7 @@
         priority: 3
         ejectOnBreak: true
       throwingKnifeSlot3:
-        name: clothing-neck-throwingKnife-3
+        name: clothing-backpack-throwingKnife-3
         insertVerbText: sheath-insert-verb
         ejectVerbText: sheath-eject-verb
         insertSound: /Audio/Items/sheath.ogg
@@ -45,7 +45,7 @@
         priority: 2
         ejectOnBreak: true
       throwingKnifeSlot4:
-        name: clothing-neck-throwingKnife-4
+        name: clothing-backpack-throwingKnife-4
         insertVerbText: sheath-insert-verb
         ejectVerbText: sheath-eject-verb
         insertSound: /Audio/Items/sheath.ogg
@@ -57,27 +57,27 @@
         ejectOnBreak: true
   - type: ItemMapper #adjust how items are displayed
     mapLayers:
-      throwingKnifeSlot1:
+      throwingKnifeSlot1-overlay:
         minCount: 1
         whitelist:
           tags:
           - NFPirateThrowingKnife
-      throwingKnifeSlot2:
+      throwingKnifeSlot2-overlay:
         minCount: 2
         whitelist:
           tags:
           - NFPirateThrowingKnife
-      throwingKnifeSlot3:
+      throwingKnifeSlot3-overlay:
         minCount: 3
         whitelist:
           tags:
           - NFPirateThrowingKnife
-      throwingKnifeSlot4:
+      throwingKnifeSlot4-overlay:
         minCount: 4
         whitelist:
           tags:
           - NFPirateThrowingKnife
-    sprite: _NF/Clothing/Back/Satchels/pirate_rogue.rsi/holsters_overlay.rsi
+    sprite: _NF/Clothing/Back/Satchels/pirate_rogue.rsi
   - type: ContainerContainer
     containers:
       storagebase: !type:Container

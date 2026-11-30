@@ -5,12 +5,12 @@
   description: A handy belt designed to hold a rapier in the front and a dagger on the back.
   components:
   - type: Sprite
-    sprite: _NF/Objects/Clothing/Belt/pirate_rogue_belt/pirate_rogue_belt.rsi
+    sprite: _NF/Objects/Clothing/Belt/pirate_rogue_belt.rsi
     state: sheath
   - type: Item
     size: Huge
   - type: Clothing
-    sprite: _NF/Objects/Clothing/Belt/pirate_rogue_belt/pirate_rogue_belt.rsi
+    sprite: _NF/Objects/Clothing/Belt/pirate_rogue_belt.rsi
   - type: Storage
     maxItemSize: Normal
     defaultStorageOrientation: Vertical
@@ -42,15 +42,15 @@
         ejectOnBreak: true
   - type: ItemMapper #adjust how items are displayed
     mapLayers:
-      pirateRapier:
+      pirateRapier-overlay:
         whitelist:
           tags:
           - NFPirateRapier
-      pirateThrustingDagger:
+      pirateThrustingDagger-overlay:
         whitelist:
           tags:
           - NFPirateThrustingDagger
-    sprite: _NF/Objects/Clothing/Belt/pirate_rogue_belt/pirate_rogue_belt.rsi/belt_overlay.rsi
+    sprite: _NF/Objects/Clothing/Belt/pirate_rogue_belt.rsi
   - type: ContainerContainer
     containers:
       storagebase: !type:Container
