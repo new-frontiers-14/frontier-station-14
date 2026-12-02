@@ -5,7 +5,8 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared._NF.Shipyard.Prototypes;
 
-public abstract class AtmosphereDefinition
+[DataDefinition]
+public abstract partial class AtmosphereDefinition
 {
     [DataField]
     public float Temperature = Atmospherics.T20C;
