@@ -20,19 +20,20 @@ public abstract partial class SharedRiverNodeComponent : Component
     /// A list of nodes which this node flows into.
     /// </summary>
     //[AutoNetworkedField]
-    [DataField]
+    [ViewVariables]
     public List<NetEntity> NextNodes = new();
 
     /// <summary>
     /// A dictionary that holds the lengths of each segment. The NetEntity is the NextNodes entity the segment connects to.
     /// </summary>
+    [ViewVariables]
     public Dictionary<NetEntity, float> SegmentControlPointMultiplier = new();
 
     /// <summary>
     /// A list of nodes which flow into this node.
     /// </summary>
     //[AutoNetworkedField]
-    [DataField]
+    [ViewVariables]
     public List<NetEntity> PriorNodes = new();
 
     /// <summary>

@@ -17,8 +17,8 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
 
     public readonly Dictionary<EntityUid, Vector2[]> MeshData = new();
     public readonly Dictionary<EntityUid, Vector2[]> LineData = new();
-    private List<NetEntity> _clientlessList = new();
-    private List<EntityUid> _nodeList = new();
+    private List<EntityUid> _notReadyList = new();
+    //private List<EntityUid> _nodeList = new();
 
     // Testing
     public List<Vector2?> MiddleLine = new();
@@ -29,63 +29,66 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
     {
         base.Initialize();
         SubscribeCvars();
-        SubscribeNetworkEvent<TransferRiverNodesEvent>(TransferNodes);
+        //SubscribeNetworkEvent<TransferRiverNodesEvent>(TransferNodes);
         SubscribeLocalEvent<RiverNodeComponent, ComponentHandleState>(OnNodeHandleState);
+        SubscribeLocalEvent<RiverNodeComponent, ComponentStartup>(OnRiverNodeStartup);
     }
 
+    private void OnRiverNodeStartup(EntityUid uid, RiverNodeComponent component, ComponentStartup args)
+    {
+        List<EntityUid> updateNode = new();
+        var adjacentNodes = GetEntityList(component.NextNodes);
+        adjacentNodes.AddRange(GetEntityList(component.PriorNodes));
+        foreach (var node in adjacentNodes)
+        {
+            if (!TryComp<RiverNodeComponent>(node, out var adjComp))
+            {
+                continue;
+            }
+            if (adjComp.LifeStage == ComponentLifeStage.Running)
+            {
+                updateNode.Add(node);
+            }
+            else if (adjComp.LifeStage < ComponentLifeStage.Running)
+            {
+                _notReadyList.Add(node);
+            }
+        }
+        updateNode.Add(uid);
+        UpdateSelectNodes(updateNode);
+    }
     public override void Update(float frameTime)
     {
         base.Update(frameTime);
 
-        //Retrieve clientside Entities when they have been generated.
-        List<NetEntity> toRemove = new();
+        //Check if the components are running yet.
+        List<EntityUid> toRemove = new();
         bool entityUpdated = false;
-        foreach (var netEntity in _clientlessList)
+        foreach (var entity in _notReadyList)
         {
-            var localEntity = GetEntity(netEntity);
-            if (localEntity != EntityUid.Invalid)
+            if (!TryComp<RiverNodeComponent>(entity, out var comp))
             {
-                _nodeList.Add(localEntity);
-                toRemove.Add(netEntity);
+                continue;
+            }
+            if (comp.LifeStage == ComponentLifeStage.Running)
+            {
+                toRemove.Add(entity);
                 entityUpdated = true;
             }
         }
-        foreach (var netEntity in toRemove)
+        foreach (var entity in toRemove)
         {
-            _clientlessList.Remove(netEntity);
+            _notReadyList.Remove(entity);
         }
 
         //Update the nodes that have clientside Entities now.
         if (entityUpdated)
         {
-            UpdateSelectNodes(GetEntityList(toRemove));
+            UpdateSelectNodes(toRemove);
         }
     }
 
-    private void TransferNodes(TransferRiverNodesEvent transferEvent)
-    {
-        _nodeList.Clear();
-        _clientlessList.Clear();
-        if (transferEvent?.NodeList == null)
-        {
-            return;
-        }
-        foreach (var netNode in transferEvent.NodeList)
-        {
-            var localNode = GetEntity(netNode);
-            if (localNode == EntityUid.Invalid)
-            {
-                _clientlessList.Add(netNode);
-            }
-            else
-            {
-                _nodeList.Add(localNode);
-            }
-        }
-        UpdateAllNodes();
-    }
-
-    private static void OnNodeHandleState(EntityUid entity, RiverNodeComponent comp, ref ComponentHandleState args)
+    private void OnNodeHandleState(EntityUid entity, RiverNodeComponent comp, ref ComponentHandleState args)
     {
         if (args.Current is not RiverNodeComponentState state)
         {
@@ -102,11 +105,15 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
 
     private void UpdateAllNodes()
     {
-        foreach (var node in _nodeList)
+        MeshData.Clear();
+        LineData.Clear();
+        var nodeEnumerator = EntityQueryEnumerator<RiverNodeComponent>();
+        while (nodeEnumerator.MoveNext(out var node, out var comp))
         {
             UpdateRiverSegmentMesh(node, SegmentRenderResolution);
             UpdateRiverBoundingBox(node);
         }
+        nodeEnumerator.Dispose();
     }
 
     private void UpdateSelectNodes(List<EntityUid> nodes)
@@ -127,9 +134,9 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
         }
     }
 
-    public List<EntityUid> GetNodeList()
+    public EntityQueryEnumerator<RiverNodeComponent> GetNodeEnumerator()
     {
-        return _nodeList;
+        return EntityQueryEnumerator<RiverNodeComponent>();
     }
 
     public bool TryGetNodeData(EntityUid node, [NotNullWhen(true)] out RiverNodeComponent? nodeComp)
@@ -314,6 +321,10 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
             {
                 continue;
             }
+            if (nextComp.LifeStage != ComponentLifeStage.Running)
+            {
+                continue;
+            }
             HandleLoneSegment(entryNode, nodeComp, nextNode, nextComp, resolution);
         }
         return true;
@@ -382,6 +393,11 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
         List<Vector2> protoLines = new();
         var entryPoint = _transform.GetWorldPosition(entryNode);
         var endPoint = _transform.GetWorldPosition(exitNode);
+
+        if (entryPoint == Vector2.Zero || endPoint == Vector2.Zero)
+        {
+            Log.Error("Rivers going to (0, 0)");
+        }
 
         var controlPointMod = nodeComp.SegmentControlPointMultiplier[GetNetEntity(exitNode)];
         //Vector2 controlPoint = nodeLink.ControlPoint;

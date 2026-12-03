@@ -1,5 +1,6 @@
 using Content.Client._NF.Radar;
 using Content.Client._NF.River;
+using Content.Client._NF.River.Components;
 using Content.Client.Station;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._NF.Radar;
@@ -195,8 +196,9 @@ public sealed partial class ShuttleNavControl
     /// <param name="viewAABB">The AABB box of the viewport, used for culling</param>
     private void NFDrawRivers(DrawingHandleBase handle, Matrix3x2 worldToView, Box2 viewAABB)
     {
-        var nodes = _rivers.GetNodeList();
-        if (nodes != null)
+        var nodes = _rivers.GetNodeEnumerator();
+        //var nodeEnumerator = EntityQueryEnumerator<RiverNodeComponent>();
+        if (true)//(nodes != null)
         {
             // The collators collate data from each river segment for batch rendering.
             List<Vector2> lineCollator = new();
@@ -208,9 +210,10 @@ public sealed partial class ShuttleNavControl
             riverColour.A = 0.05f;
 
             // Iterates through all the river nodes to handle their rendering
-            foreach (var node in nodes)
+            //foreach (var node in nodes)
+            while (nodes.MoveNext(out var node, out var nodeComp))
             {
-                if (!_rivers.TryGetNodeData(node, out var nodeComp))
+                if (nodeComp == null)//(!_rivers.TryGetNodeData(node, out var nodeComp))
                 {
                     continue;
                 }
@@ -227,18 +230,18 @@ public sealed partial class ShuttleNavControl
 
                     anySegmentInView = true;
 
-                    if (!_rivers.TryGetNodeData(nextNode, out var nextNodeComp))
-                    {
-                        continue;
-                    }
-
-                    var controlPointMod = _rivers.GetControlPointModifier(nodeComp, nextNode);
-
-                    Vector2 controlPoint1 = nodeComp.Location + nodeComp.FlowDirection.ToWorldVec() * controlPointMod;
-                    Vector2 controlPoint2 = nextNodeComp.Location + -nextNodeComp.FlowDirection.ToWorldVec() * controlPointMod;
-
-                    handle.DrawCircle(Vector2.Transform(controlPoint1, worldToView), 5f * MinimapScale, Color.Magenta);
-                    handle.DrawCircle(Vector2.Transform(controlPoint2, worldToView), 5f * MinimapScale, Color.Lime);
+                    //if (!_rivers.TryGetNodeData(nextNode, out var nextNodeComp))
+                    //{
+                    //    continue;
+                    //}
+                    //
+                    //var controlPointMod = _rivers.GetControlPointModifier(nodeComp, nextNode);
+                    //
+                    //Vector2 controlPoint1 = nodeComp.Location + nodeComp.FlowDirection.ToWorldVec() * controlPointMod;
+                    //Vector2 controlPoint2 = nextNodeComp.Location + -nextNodeComp.FlowDirection.ToWorldVec() * controlPointMod;
+                    //
+                    //handle.DrawCircle(Vector2.Transform(controlPoint1, worldToView), 5f * MinimapScale, Color.Magenta);
+                    //handle.DrawCircle(Vector2.Transform(controlPoint2, worldToView), 5f * MinimapScale, Color.Lime);
                 }
                 if (!anySegmentInView)
                 {
@@ -291,6 +294,7 @@ public sealed partial class ShuttleNavControl
                     bool huh2 = false;
                 }
             }
+            nodes.Dispose();
 
             // Render the rivers and their centre lines in batches to not overrun the DrawPrimitives method, while being more performant.
             const float batchSize = 3f * 4096;

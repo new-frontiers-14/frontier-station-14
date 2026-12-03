@@ -22,8 +22,7 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
 
     private float _accumulator;
     private bool _nodesChanged = true; //Is true when any River Node has changed. Nodes won't change every frame, so this is to lower performance impact.
-    private List<EntityUid> _nodeList = new();
-    private bool _doneOnce = false;
+    //private List<EntityUid> _nodeList = new();
     private readonly HashSet<Entity<RiverFlowReceiverComponent>> _receiversInRange = new();
 
     public override void Initialize()
@@ -31,6 +30,7 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
         base.Initialize();
         SubscribeCvars();
         SubscribeLocalEvent<RiverNodeComponent, ComponentStartup>(SetupNode);
+        SubscribeLocalEvent<RiverNodeComponent, ComponentShutdown>(OnNodeShutdown);
         SubscribeLocalEvent<RiverNodeComponent, ComponentGetState>(OnNodeGetState);
     }
 
@@ -46,34 +46,18 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
 
         UpdateRivers();
         _accumulator = 0f;
-
-
-        //TODO: Remove! For testing purposes only
-        if (!_doneOnce)
-        {
-            //Spawn("SpaceRiverSourceEast", new MapCoordinates(-500f, 0f, new MapId(1)));
-            //Spawn("SpaceRiverSourceSouthEast", new MapCoordinates(-200f, 700f, new MapId(1)));
-            //Spawn("SpaceRiverSourceSouthEast", new MapCoordinates(400f, 700f, new MapId(1)));
-            //Spawn("SpaceRiverSourceSouthEast", new MapCoordinates(1000f, 700f, new MapId(1)));
-            //Spawn("SpaceRiverSourceSouthEast", new MapCoordinates(1600f, 700f, new MapId(1)));
-            //Spawn("SpaceRiverSourceNorthEast", new MapCoordinates(100f, -700f, new MapId(1)));
-            //Spawn("SpaceRiverSourceNorthEast", new MapCoordinates(700f, -700f, new MapId(1)));
-            //Spawn("SpaceRiverSourceNorthEast", new MapCoordinates(1300f, -700f, new MapId(1)));
-            //Spawn("SpaceRiverSourceNorthEast", new MapCoordinates(1900f, -700f, new MapId(1)));
-            _doneOnce = true;
-        }
-        //END TODO Testing
     }
 
     private void UpdateRivers()
     {
-        if (_nodesChanged)
-        {
-            var netNodeList = GetNetEntityList(_nodeList);
-            var transferEvent = new TransferRiverNodesEvent(netNodeList);
-            RaiseNetworkEvent(transferEvent);
-            _nodesChanged = false;
-        }
+        var nodeEnumerator = EntityQueryEnumerator<RiverNodeComponent>();
+        //if (_nodesChanged)
+        //{
+        //    var netNodeList = GetNetEntityList(_nodeList);
+        //    var transferEvent = new TransferRiverNodesEvent(netNodeList);
+        //    RaiseNetworkEvent(transferEvent);
+        //    _nodesChanged = false;
+        //}
 
         var flowReceivers = EntityQueryEnumerator<RiverFlowReceiverComponent>();
         while (flowReceivers.MoveNext(out var receiverUid, out var receiver))
@@ -81,10 +65,12 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
             receiver.InfluencingNodes.Clear();
             receiver.InRiver = false;
         }
-
-        foreach (var node in _nodeList)
+        flowReceivers.Dispose();
+        //nodeEnumerator.
+        //foreach (var node in _nodeList)
+        while (nodeEnumerator.MoveNext(out var node, out var nodeRiverComp))
         {
-            if (!TryComp<RiverNodeComponent>(node, out var nodeRiverComp))
+            if (nodeRiverComp == null)//(!TryComp<RiverNodeComponent>(node, out var nodeRiverComp))
             {
                 continue;
             }
@@ -109,6 +95,7 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
                 }
             }
         }
+        nodeEnumerator.Dispose();
     }
 
     /// <summary>
@@ -127,7 +114,7 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
 
         component.Location = _transform.GetWorldPosition(uid);
 
-        _nodeList.Add(uid);
+        //_nodeList.Add(uid);
         _pvsOverride.AddGlobalOverride(uid);
 
         // TODO: Separate this towards River Generation when I get to that.
@@ -139,6 +126,34 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
         // END TODO separate River Gen
         _nodesChanged = true;
         Dirty(uid, component);
+    }
+
+    private void OnNodeShutdown(EntityUid uid, RiverNodeComponent component, ComponentShutdown args)
+    {
+        var netUid = GetNetEntity(uid);
+        var nextNodes = GetEntityList(component.NextNodes);
+        foreach (var node in nextNodes)
+        {
+            if (!TryComp<RiverNodeComponent>(node, out var comp))
+            {
+                continue;
+            }
+            comp.PriorNodes.Remove(netUid);
+            Dirty(node, comp);
+        }
+
+        var priorNodes = GetEntityList(component.PriorNodes);
+        foreach (var node in priorNodes)
+        {
+            if (!TryComp<RiverNodeComponent>(node, out var comp))
+            {
+                continue;
+            }
+            comp.NextNodes.Remove(netUid);
+            Dirty(node, comp);
+        }
+        //_nodeList.Remove(uid);
+        _nodesChanged = true;
     }
 
     private static void OnNodeGetState(EntityUid uid, RiverNodeComponent component, ref ComponentGetState args)
@@ -225,6 +240,45 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
             velocityMod = riverBoost * riverSlowdown;
         }
         return velocityMod;
+    }
+
+    public bool CheckRiverSegmentIntersect(Vector2 lineStart, Vector2 lineEnd, EntityUid startNode, EntityUid endNode)
+    {
+        var startPos = _transform.GetWorldPosition(startNode);
+        var endPos = _transform.GetWorldPosition(endNode);
+
+        if (!TryComp<RiverNodeComponent>(startNode, out var startComp) || !TryComp<RiverNodeComponent>(endNode, out var endComp))
+        {
+            return false; // Can't meaningfully intersect when the component isn't valid, so this should be fine.
+        }
+
+        var netEndNode = GetNetEntity(endNode);
+        if (!startComp.SegmentControlPointMultiplier.ContainsKey(netEndNode))
+        {
+            Log.Error("Invalid endNode in CheckSegmentIntersect at Content.Server._NF.River.Systems in class RiverNodeSystem");
+            return false;
+        }
+        var controlPointModifier = startComp.SegmentControlPointMultiplier[netEndNode];
+        var controlPoint1 = startPos + startComp.FlowDirection.ToWorldVec() * controlPointModifier;
+        var controlPoint2 = endPos + -endComp.FlowDirection.ToWorldVec() * controlPointModifier;
+
+        return CheckRiverSegmentIntersect(lineStart, lineEnd, startPos, controlPoint1, controlPoint2, endPos);
+    }
+
+    public bool CheckRiverSegmentIntersect(Vector2 lineStart, Vector2 lineEnd, Vector2 startPoint, Vector2 controlPoint1, Vector2 controlPoint2, Vector2 endPoint)
+    {
+        var segmentSectionStart = startPoint;
+        for (int i = 1; i < SegmentResolution; i++)
+        {
+            var t = i / (float)(SegmentResolution - 1);
+            var segmentSectionEnd = CalculatePointOnBezier(startPoint, controlPoint1, controlPoint2, endPoint, t);
+            if (CheckLineSegmentIntersect(lineStart, lineEnd, segmentSectionStart, segmentSectionEnd))
+            {
+                return true;
+            }
+            segmentSectionStart = segmentSectionEnd;
+        }
+        return false;
     }
 
     //TODO: Move to river-gen code when I get to that and implement something proper.

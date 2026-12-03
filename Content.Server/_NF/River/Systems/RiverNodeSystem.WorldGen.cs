@@ -1,6 +1,7 @@
 using Content.Server._NF.River.Components;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.Map;
+using System.Linq;
 using System.Numerics;
 
 namespace Content.Server._NF.River.Systems;
@@ -21,11 +22,27 @@ public partial class RiverNodeSystem
     }
     public void POIArterialRiverGen(MapId mapId, List<EntityUid> pois)
     {
+        Log.Info("Initiating POI based Arterial River generation");
         // There's a *lot* of loops in this, this can probably be optimised, but it's only run once, so this will do for now.
         var unitDistance = 3000f; //2500 or 3000? TODO: make this not a magic number.
+        int maxTributaries = 30; // TODO: make externally accessible.
+        int maxWells = 20; // TODO: make externally accessible.
+
         var validPois = FilterValidPOIs(mapId, pois);
         var poiPositions = GetPOIPositions(validPois);
         poiPositions.Add(new Vector2(0f, 0f)); // Adds Frontier Station
+
+        // Fills out the number of wells with Ghost Wells up to the maxWells.
+        var maxGhostWells = maxWells - poiPositions.Count;
+        for (int i = 0; i < maxGhostWells; i++)
+        {
+            if (!TryGenerateGhostWellPosition(poiPositions, 1000f, 6000f, 8000f, out var newWellPos))
+            {
+                break;
+            }
+            poiPositions.Add(newWellPos);
+        }
+
         List<EntityUid> wells = new();
 
         foreach (var poi in poiPositions)
@@ -38,6 +55,7 @@ public partial class RiverNodeSystem
             }
             wells.Add(CreateWell(mapId, poi, 200f, spin));
         }
+        Log.Info("Wells generated.");
 
         // Connect all the POIs that are in range of eachother
         List<Connection> connections = new();
@@ -275,6 +293,100 @@ public partial class RiverNodeSystem
         {
             CreateConnectingRiverPair(mapId, connection.Start, connection.End);
         }
+        Log.Info("Arterial rivers generated.");
+
+        // Tries to create tributaries.
+        for (int i = 0; i < maxTributaries; i++)
+        {
+            if (!TryFindValidTributaryAnchor(500f, 5, out var anchors))
+            {
+                break;
+            }
+            foreach (var anchor in anchors)
+            {
+                TryCreateTributary(mapId, anchor);
+            }
+        }
+        Log.Info("Tributaries generated.");
+        Log.Info("POI based river generation complete.");
+    }
+
+    /// <summary>
+    /// Attempts to create a position to create a well that is not coupled to a POI. Will randomly sample locations in a circle around the Origin within the given parameters up to a 1000 times, or until it has found a valid position.
+    /// </summary>
+    /// <param name="wellPositions">A list of the existing well positions. These are the positions the exclusionRange will test against</param>
+    /// <param name="exclusionRange">The minimum distance between existing well positions and the new well</param>
+    /// <param name="minDistance">The minimum distance from the origin(0, 0) within which the new well will not be generated</param>
+    /// <param name="maxDistance">The maximum distance from the origin(0, 0) outside of which the new well will not be generated</param>
+    /// <param name="generatedGWPosition">Returns the location of the new well if a valid well is found. Will return Vector2.Zero(0, 0) if no well location is found</param>
+    /// <returns>Returns true if a valid well position was found, otherwise returns false</returns>
+    private bool TryGenerateGhostWellPosition(List<Vector2> wellPositions, float exclusionRange, float minDistance, float maxDistance, out Vector2 generatedGWPosition)
+    {
+        generatedGWPosition = Vector2.Zero;
+        for (var i = 0; i < 1000; i++) //1000 is just the safety limit
+        {
+            var direction = _random.NextAngle();
+            var distance = _random.NextFloat(minDistance, maxDistance);
+            var tempPos = direction.ToWorldVec() * distance;
+            foreach (var well in wellPositions)
+            {
+                if ((well - tempPos).Length() > exclusionRange)
+                {
+                    generatedGWPosition = tempPos;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Finds a valid node from/to which to start a tributary river. It does this by checking existing Nodes, and then checking if the node density within a radius around them is low enough.
+    /// </summary>
+    /// <param name="testRegionSize">The radius within which the density is tested</param>
+    /// <param name="testRegionDensity">The amount of nodes that is maximally allowed within the designated testRegionSize radius</param>
+    /// <param name="tributaryAnchors">Returns a list of a valid Tributary Anchors. Will return an empty list if no valid node was found</param>
+    /// <param name="batchSize">The max number of anchors to find</param>
+    /// <returns>Returns false if at any point it failed to find an anchor. If this returns true, the tributaryAnchors list will always have a count of batchSize</returns>
+    private bool TryFindValidTributaryAnchor(float testRegionSize, int testRegionDensity, out List<EntityUid> tributaryAnchors, int batchSize = 5)
+    {
+        tributaryAnchors = new();
+
+        var riverNodes = EntityManager.AllEntityUids<RiverNodeComponent>();
+        if (riverNodes.Length == 0)
+        {
+            return false;
+        }
+        for (int i = 0; i < 1000; i++)
+        {
+            // Pick a node, any node
+            var randomIndex = _random.Next(riverNodes.Length);
+            var testNode = riverNodes[randomIndex];
+            // Get the RiverNode Entities in range testRegionSize.
+            var nodesInRegion = _lookup.GetEntitiesInRange(testNode, testRegionSize);
+            // Check if they're below testRegionDensity.
+            if (nodesInRegion.Count < testRegionDensity)
+            {
+                if (_transform.GetWorldPosition(testNode).Length() < 5000f + (float)i * 10f) // Makes sure to prioritise nodes closer to the core.
+                {
+                    if (!TryComp<RiverNodeComponent>(testNode, out var comp))
+                    {
+                        continue;
+                    }
+                    if (comp.NextNodes.Count <= 1 && comp.PriorNodes.Count <= 1)
+                    {
+                        tributaryAnchors.Add(testNode);
+                        if (tributaryAnchors.Count >= batchSize)
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            // If so? Fucking send it out and be done!
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -331,17 +443,17 @@ public partial class RiverNodeSystem
         var line2Start = _transform.GetWorldPosition(line2.Start);
         var line2End = _transform.GetWorldPosition(line2.End);
 
-        var dX1 = line1End.X - line1Start.X;
-        var dX2 = line2End.X - line2Start.X;
-        var dY1 = line1End.Y - line1Start.Y;
-        var dY2 = line2End.Y - line2Start.Y;
+        //var dX1 = line1End.X - line1Start.X;
+        //var dX2 = line2End.X - line2Start.X;
+        //var dY1 = line1End.Y - line1Start.Y;
+        //var dY2 = line2End.Y - line2Start.Y;
+        //
+        //var p0 = dY2 * (line2End.X - line1Start.X) - dX2 * (line2End.Y - line1Start.Y);
+        //var p1 = dY2 * (line2End.X - line1End.X) - dX2 * (line2End.Y - line1End.Y);
+        //var p2 = dY1 * (line1End.X - line2Start.X) - dX1 * (line1End.Y - line2Start.Y);
+        //var p3 = dY1 * (line1End.X - line2End.X) - dX1 * (line1End.Y - line2End.Y);
 
-        var p0 = dY2 * (line2End.X - line1Start.X) - dX2 * (line2End.Y - line1Start.Y);
-        var p1 = dY2 * (line2End.X - line1End.X) - dX2 * (line2End.Y - line1End.Y);
-        var p2 = dY1 * (line1End.X - line2Start.X) - dX1 * (line1End.Y - line2Start.Y);
-        var p3 = dY1 * (line1End.X - line2End.X) - dX1 * (line1End.Y - line2End.Y);
-
-        return (p0 * p1 < 0 && p2 * p3 < 0);
+        return CheckLineSegmentIntersect(line1Start, line1End, line2Start, line2End);//(p0 * p1 < 0 && p2 * p3 < 0);
     }
 
     /// <summary>

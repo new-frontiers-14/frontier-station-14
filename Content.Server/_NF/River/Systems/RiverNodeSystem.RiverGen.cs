@@ -1,7 +1,7 @@
 using Content.Server._NF.River.Components;
-using Content.Shared.Destructible;
+using Content.Shared.Mobs;
 using Robust.Shared.Map;
-using Robust.Shared.Physics.Collision.Shapes;
+using System.Linq;
 using System.Numerics;
 
 namespace Content.Server._NF.River.Systems;
@@ -206,7 +206,7 @@ public partial class RiverNodeSystem
         return (float)Math.Min(distanceToStartAngle, distanceToEndAngle);
     }
 
-    public bool CreateConnectingRiverPair(MapId mapId, EntityUid well1, EntityUid well2, Angle flowDirection1 = default, Angle flowDirection2 = default, bool customFlowDirs = false)
+    public bool CreateConnectingRiverPair(MapId mapId, EntityUid well1, EntityUid well2)
     {
         if (!TryComp<RiverWellComponent>(well1, out var wellComp1) ||
             !TryComp<RiverWellComponent>(well2, out var wellComp2))
@@ -442,8 +442,8 @@ public partial class RiverNodeSystem
         }
 
         int midIndex = (int)(nodeAmount * 0.5f);
-        int forwardIterator = midIndex + 1;
-        int backwardIterator = midIndex;
+        int forwardIterator = Math.Max(midIndex + 1, 1);
+        int backwardIterator = Math.Min(midIndex, lastNodeIndex - 1);
 
         if (crossRivers)
         {
@@ -522,7 +522,11 @@ public partial class RiverNodeSystem
                     float farLeft;
                     float nearRight;
                     float farRight;
-
+                    if (backwardIterator >= maxRightDistances.Length || backwardIterator < 0 || backwardIterator >= maxLeftDistances.Length ||
+                        priorIndex < 0 || priorIndex >= rightOffsets.Length || priorIndex >= leftOffsets.Length)
+                    {
+                        Log.Error("Index out of bounds!!!!");
+                    }
                     var rightBoundaryLimit = MathF.Max(-maxRightDistances[backwardIterator] + nodeDiameter, MathF.Min(rightOffsets[priorIndex], maxLeftDistances[backwardIterator] - nodeDiameter)); // Things are getting too close to eachother when min is higher than max.
                     var leftBoundaryLimit = MathF.Min(maxLeftDistances[backwardIterator] - nodeDiameter, MathF.Max(leftOffsets[priorIndex], -maxRightDistances[backwardIterator] + nodeDiameter));
                     float midBoundaryOffset;
@@ -559,154 +563,6 @@ public partial class RiverNodeSystem
             forwardIterator++;
             backwardIterator--;
         }
-
-        // River smoothing and ensuring no illegal positions happen.
-        //int safetyCounter = 0;
-        //var isSmoothed = false;
-        //while (!isSmoothed)
-        //{
-        //    if (safetyCounter == 500)
-        //    {
-        //        Log.Warning("River Smoothing has looped for 500 loops");
-        //    }
-        //    if (safetyCounter > 1000)
-        //    {
-        //        Log.Error("River Smoothing has exceeded 1000 loops, River Smoothing has terminated, breaking out of loop.");
-        //        break;
-        //    }
-        //    isSmoothed = true;
-        //    //Run through the river length and check the left and right points to see if they need corrections.
-        //    for (int i = 1; i < lastNodeIndex; i++)
-        //    {
-        //        var priorIndex = i - 1;
-        //        var nextIndex = i + 1;
-        //
-        //        var halfCrossLength = crossingLength * 0.5f;
-        //
-        //        // If a right node is to the left of the left node, just swaps them for ease.
-        //        if (leftOffsets[i] < rightOffsets[i])
-        //        {
-        //            var tempLeft = leftOffsets[i];
-        //            var tempRight = rightOffsets[i];
-        //            leftOffsets[i] = tempRight;
-        //            rightOffsets[i] = tempLeft;
-        //        }
-        //
-        //        // Ensures Rivers (usually) don't overlap. (This doesn't account for some overlaps, where the rivers are close, and the perturbations are steep.)
-        //        if (i != crossNode && MathF.Abs(leftOffsets[i] - rightOffsets[i]) < nodeRange * 2f)
-        //        {
-        //            var right = rightOffsets[i];
-        //            var left = leftOffsets[i];
-        //            var maxRight = maxRightDistances[i];
-        //            var maxLeft = maxLeftDistances[i];
-        //            if (right > 0f && right - nodeRange * 2f > -maxRight)
-        //            {
-        //                rightOffsets[i] = right - nodeRange * 2f;
-        //                isSmoothed = false;
-        //            }
-        //            else if (left < 0f && left + nodeRange * 2 < maxLeft)
-        //            {
-        //                leftOffsets[i] = left + nodeRange * 2f;
-        //                isSmoothed = false;
-        //            }
-        //            else if (right - nodeRange > -maxRight && left + nodeRange < maxLeft)
-        //            {
-        //                rightOffsets[i] = right - nodeRange;
-        //                leftOffsets[i] = left + nodeRange;
-        //                isSmoothed = false;
-        //            }
-        //            else if (right != -maxRight || left != maxLeft)
-        //            {
-        //                var midOffset = (maxLeft + -maxRight) * 0.5f;
-        //                rightOffsets[i] = MathF.Max(midOffset - nodeRange, -maxRight);
-        //                leftOffsets[i] = MathF.Min(midOffset + nodeRange, maxLeft);
-        //                isSmoothed = false;
-        //            }
-        //        }
-        //
-        //        if (crossRivers && i == crossNode)
-        //        {
-        //            if (Math.Abs(leftOffsets[i] - leftOffsets[priorIndex]) > maxSegmentDrift ||
-        //                Math.Abs(leftOffsets[i] - leftOffsets[nextIndex]) > maxSegmentDrift ||
-        //                leftOffsets[i] > maxLeftDistances[i])
-        //            {
-        //                var centreMostOffset = MathF.Min(leftOffsets[priorIndex], leftOffsets[nextIndex]);
-        //                centreMostOffset = MathF.Min(centreMostOffset, maxLeftDistances[i]);
-        //                leftOffsets[i] = _random.NextFloat(MathF.Min(rightOffsets[i], 0f), centreMostOffset);
-        //                isSmoothed = false;
-        //            }
-        //            if (Math.Abs(rightOffsets[i] - rightOffsets[priorIndex]) > maxSegmentDrift ||
-        //                Math.Abs(rightOffsets[i] - rightOffsets[nextIndex]) > maxSegmentDrift ||
-        //                rightOffsets[i] < -maxRightDistances[i])
-        //            {
-        //                var centreMostOffset = MathF.Max(rightOffsets[priorIndex], rightOffsets[nextIndex]);
-        //                centreMostOffset = MathF.Max(centreMostOffset, -maxRightDistances[i]);
-        //                rightOffsets[i] = _random.NextFloat(centreMostOffset, MathF.Max(leftOffsets[i], 0f));
-        //                isSmoothed = false;
-        //            }
-        //            if (leftOffsets[i] - rightOffsets[i] != crossingLength)
-        //            {
-        //                if (leftOffsets[i] < 0d)
-        //                {
-        //                    leftOffsets[i] = rightOffsets[i] + crossingLength;
-        //                }
-        //                else if (rightOffsets[i] > 0d)
-        //                {
-        //                    rightOffsets[i] = leftOffsets[i] - crossingLength;
-        //                }
-        //                else
-        //                {
-        //                    var midOffset = (leftOffsets[i] + rightOffsets[i]) * 0.5f;
-        //                    rightOffsets[i] = midOffset - halfCrossLength;
-        //                    leftOffsets[i] = midOffset + halfCrossLength;
-        //                }
-        //                isSmoothed = false;
-        //            }
-        //        }
-        //        else
-        //        {
-        //            if (Math.Abs(leftOffsets[i] - leftOffsets[priorIndex]) > maxSegmentDrift ||
-        //                Math.Abs(leftOffsets[i] - leftOffsets[nextIndex]) > maxSegmentDrift ||
-        //                leftOffsets[i] > maxLeftDistances[i])
-        //            {
-        //                var minOffset = MathF.Min(leftOffsets[priorIndex], leftOffsets[nextIndex]);
-        //                minOffset = MathF.Max(minOffset, rightOffsets[i] + nodeRange * 2f);
-        //
-        //                var maxOffset = MathF.Max(leftOffsets[priorIndex], leftOffsets[nextIndex]);
-        //                maxOffset = MathF.Min(maxOffset, maxLeftDistances[i]);
-        //                if (minOffset > maxOffset)
-        //                {
-        //                    minOffset = maxOffset;
-        //                }
-        //
-        //                leftOffsets[i] = _random.NextFloat(minOffset, maxOffset);
-        //                isSmoothed = false;
-        //            }
-        //            if (Math.Abs(rightOffsets[i] - rightOffsets[priorIndex]) > maxSegmentDrift ||
-        //                Math.Abs(rightOffsets[i] - rightOffsets[nextIndex]) > maxSegmentDrift ||
-        //                rightOffsets[i] < -maxRightDistances[i])
-        //            {
-        //                var minOffset = MathF.Min(rightOffsets[priorIndex], rightOffsets[nextIndex]);
-        //                minOffset = MathF.Max(minOffset, -maxRightDistances[i]);
-        //
-        //                var maxOffset = MathF.Max(rightOffsets[priorIndex], rightOffsets[nextIndex]);
-        //                maxOffset = MathF.Min(maxOffset, leftOffsets[i] - nodeRange * 2f);
-        //                if (minOffset > maxOffset)
-        //                {
-        //                    maxOffset = minOffset;
-        //                }
-        //                rightOffsets[i] = _random.NextFloat(minOffset, maxOffset);
-        //                isSmoothed = false;
-        //            }
-        //        }
-        //
-        //        if (!rightOffsets[i].IsValid() || !leftOffsets[i].IsValid())
-        //        {
-        //            Log.Error("Offsets invalid! leftOffsets[" + i.ToString() + "] = " + leftOffsets[i].ToString() + " | rightOffsets[" + i.ToString() + "] = " + rightOffsets[i].ToString());
-        //        }
-        //    }
-        //    safetyCounter++;
-        //}
 
         //DEBUG
         //List<Vector2> maxLeft = new();
@@ -812,6 +668,169 @@ public partial class RiverNodeSystem
         return true;
     }
 
+    public bool TryCreateTributary(MapId mapId, EntityUid anchorNode, int minLength = 3, int maxLength = 20)
+    {
+        var segmentLength = 250f;
+
+        List<Vector2> tributaryNodePositions = new();
+        var anchorPos = _transform.GetWorldPosition(anchorNode);
+        tributaryNodePositions.Add(anchorPos);
+
+        //What way to go? Well, pick forward or back, then bend the opposite way from any potentially pre-existing Next/Prior node (Shouldn't be more than one each)
+        //Then figure out a minimum angle and a maximum angle, and then just yolo-yeet it randomly in an angle between those two angles.
+
+        if (!TryComp<RiverNodeComponent>(anchorNode, out var anchorComp))
+        {
+            return false;
+        }
+        Angle nextDirection = new();
+        Angle minOffsetFromExistingRiver = Angle.FromDegrees(45d);
+        Angle maxAngle = Angle.FromDegrees(70d);
+        bool outwardFlowing = true;
+        if (_random.Next(2) == 1) // Pick a random direction.
+        {
+            // Forward
+            if (anchorComp.NextNodes.Count != 0)
+            {
+                var nextNodePos = _transform.GetWorldPosition(GetEntity(anchorComp.NextNodes[0]));
+                var nextNodeAngle = Angle.FromWorldVec(nextNodePos - anchorPos);
+                var nextAngleOffFlow = Angle.ShortestDistance(anchorComp.FlowDirection, nextNodeAngle);
+
+                if (nextAngleOffFlow > 0)
+                {
+                    nextDirection = anchorComp.FlowDirection + _random.NextAngle(-maxAngle, nextAngleOffFlow - minOffsetFromExistingRiver);
+                }
+                else
+                {
+                    nextDirection = anchorComp.FlowDirection + _random.NextAngle(nextAngleOffFlow + minOffsetFromExistingRiver, maxAngle);
+                }
+            }
+            else
+            {
+                nextDirection = anchorComp.FlowDirection + _random.NextAngle(-maxAngle, maxAngle);
+            }
+        }
+        else
+        {
+            // Backward
+            outwardFlowing = false;
+            var backwardsFlowAngle = (anchorComp.FlowDirection + Angle.FromDegrees(180d)).Reduced();
+            if (anchorComp.PriorNodes.Count != 0)
+            {
+                var priorNodePos = _transform.GetWorldPosition(GetEntity(anchorComp.PriorNodes[0]));
+                var priorNodeAngle = Angle.FromWorldVec(priorNodePos - anchorPos);
+                var priorAngleOffFlow = Angle.ShortestDistance(backwardsFlowAngle, priorNodeAngle);
+
+                if (priorAngleOffFlow > 0)
+                {
+                    nextDirection = backwardsFlowAngle + _random.NextAngle(-maxAngle, priorAngleOffFlow - minOffsetFromExistingRiver);
+                }
+                else
+                {
+                    nextDirection = backwardsFlowAngle + _random.NextAngle(priorAngleOffFlow + minOffsetFromExistingRiver, maxAngle);
+                }
+            }
+            else
+            {
+                nextDirection = backwardsFlowAngle + _random.NextAngle(-maxAngle, maxAngle);
+            }
+        }
+
+        var currentPoint = anchorPos;
+        var nextPoint = currentPoint + nextDirection.ToWorldVec() * segmentLength;
+
+        for (var i = 0; i < maxLength; i++)
+        {
+            // If the tributary loops in on itself, connect it to itself.
+            if (tributaryNodePositions.Count > 2)
+            {
+                var linked = false;
+                for (var j = 1; j < tributaryNodePositions.Count; j++)
+                {
+                    var nodePos1 = tributaryNodePositions[j - 1];
+                    var nodePos2 = tributaryNodePositions[j];
+                    if (CheckLineSegmentIntersect(currentPoint, nextPoint, nodePos1, nodePos2))
+                    {
+                        var dist = DistanceToLineSegmentSquared(currentPoint, nodePos1, nodePos2, out _, out _);
+                        if (outwardFlowing)
+                        {
+                            if (dist > segmentLength * 0.3f)
+                            {
+                                tributaryNodePositions.Add(tributaryNodePositions[j]);
+                            }
+                            else
+                            {
+                                tributaryNodePositions[tributaryNodePositions.Count - 1] = nodePos2;
+                            }
+                        }
+                        else
+                        {
+                            if (dist > segmentLength * 0.3f)
+                            {
+                                tributaryNodePositions.Add(nodePos1);
+                            }
+                            else
+                            {
+                                tributaryNodePositions[tributaryNodePositions.Count - 1] = nodePos1;
+                            }
+                        }
+                        linked = true;
+                        break;
+                    }
+                }
+                if (linked)
+                {
+                    break;
+                }
+            }
+
+            // If the tributary tries to cross an existing river, connect to it instead.
+            if (CheckAnyRiverIntersection(currentPoint, nextPoint, out var startNode, out var endNode, out var distance))
+            {
+                // Do stuff to connect it and such.
+                if (outwardFlowing)
+                {
+                    if (distance > segmentLength * 0.3f)
+                    {
+                        tributaryNodePositions.Add(_transform.GetWorldPosition(endNode));
+                    }
+                    else
+                    {
+                        tributaryNodePositions[tributaryNodePositions.Count - 1] = _transform.GetWorldPosition(endNode);
+                    }
+                }
+                else
+                {
+                    if (distance > segmentLength * 0.3f)
+                    {
+                        tributaryNodePositions.Add(_transform.GetWorldPosition(startNode));
+                    }
+                    else
+                    {
+                        tributaryNodePositions[tributaryNodePositions.Count - 1] = _transform.GetWorldPosition(startNode);
+                    }
+                }
+                break;
+            }
+            tributaryNodePositions.Add(nextPoint);
+            currentPoint = nextPoint;
+            nextDirection += _random.NextAngle(-maxAngle, maxAngle);
+            nextDirection.Reduced();
+            nextPoint = currentPoint + nextDirection.ToWorldVec() * segmentLength;
+        }
+
+        if (!outwardFlowing)
+        {
+            tributaryNodePositions.Reverse();
+        }
+        if (tributaryNodePositions.Count < minLength)
+        {
+            return false;
+        }
+        PopulateRiverFromVector2List(mapId, tributaryNodePositions);
+        return true;
+    }
+
     public void PopulateRiverFromVector2List(MapId mapId, List<Vector2> nodePositions, Angle entryFlowDirection = default, Angle exitFlowDirection = default, bool customFlowDirs = false)
     {
         //TODO: Polish the shit out of this. Currently nodes connect to nodes that don't face the right way and stuff like that.
@@ -874,7 +893,7 @@ public partial class RiverNodeSystem
                 {
                     isBetterFit = true;
                 }
-                if ((angleDelta < Angle.FromDegrees(100d) && isBetterFit) || nearbyPos == nodePositions[i])
+                if (/*(angleDelta < Angle.FromDegrees(100d) && isBetterFit) ||*/ nearbyPos == nodePositions[i])
                 {
                     mergeNodeDistanceSquared = nodeDistanceSquared;
                     mergeNode = node;
@@ -976,7 +995,7 @@ public partial class RiverNodeSystem
                     var priorNodePos = _transform.GetWorldPosition(segment);
                     averageFlowDirection += priorNodePos - sourcePos;
                 }
-                sourceComp.FlowDirection = Angle.FromWorldVec(averageFlowDirection / sourceComp.NextNodes.Count);
+                endComp.FlowDirection = Angle.FromWorldVec(averageFlowDirection / sourceComp.NextNodes.Count);
             }
         }
 
@@ -1198,5 +1217,63 @@ public partial class RiverNodeSystem
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// A probably quite expensive method which checks if a line intersects with any river segment and returns the two nodes of said intersection.
+    /// </summary>
+    /// <param name="point1">The first point of the line. The distance to this point is considered when picking the closest intersecting segment</param>
+    /// <param name="point2">The second point of the line</param>
+    /// <param name="startNode">Returns the starting node of the nearest intersecting river segment. The river flows from here</param>
+    /// <param name="endNode">Returns the end node of the nearest intersecting river segment. The river flows to here</param>
+    /// <param name="distance">The distance in metres to the nearest point on the bezier from point1. Is *not* the closest distance along the line.</param>
+    /// <returns>True if the line intersects with any river segment</returns>
+    public bool CheckAnyRiverIntersection(Vector2 point1, Vector2 point2, out EntityUid startNode, out EntityUid endNode, out float distance)
+    {
+        startNode = EntityUid.Invalid;
+        endNode = EntityUid.Invalid;
+
+        var closestDistance = -1f;
+        var nodeEnumerator = EntityManager.AllEntityQueryEnumerator<RiverNodeComponent>();
+        while (nodeEnumerator.MoveNext(out var node, out var nodeRiverComp))
+        {
+            if (nodeRiverComp == null)
+            {
+                continue;
+            }
+            var nextNodes = GetEntityList(nodeRiverComp.NextNodes);
+            foreach (var nextNode in nextNodes)
+            {
+                if (CheckRiverSegmentIntersect(point1, point2, node, nextNode))
+                {
+                    var startPos = _transform.GetWorldPosition(node);
+                    var endPos = _transform.GetWorldPosition(nextNode);
+
+                    if (!TryComp<RiverNodeComponent>(nextNode, out var nextComp))
+                    {
+                        continue;
+                    }
+
+                    var netNextNode = GetNetEntity(nextNode);
+                    if (!nodeRiverComp.SegmentControlPointMultiplier.ContainsKey(netNextNode))
+                    {
+                        continue;
+                    }
+                    var controlPointModifier = nodeRiverComp.SegmentControlPointMultiplier[netNextNode];
+                    var controlPoint1 = startPos + nodeRiverComp.FlowDirection.ToWorldVec() * controlPointModifier;
+                    var controlPoint2 = endPos + -nextComp.FlowDirection.ToWorldVec() * controlPointModifier;
+                    var tempDistance = CubicDistanceToBezier(point1, startPos, controlPoint1, controlPoint2, endPos, out _, out _, SegmentResolution);
+                    if (closestDistance == -1f || tempDistance < closestDistance)
+                    {
+                        closestDistance = tempDistance;
+                        startNode = node;
+                        endNode = nextNode;
+                    }
+                }
+            }
+        }
+        nodeEnumerator.Dispose();
+        distance = closestDistance;
+        return closestDistance > 0;
     }
 }
