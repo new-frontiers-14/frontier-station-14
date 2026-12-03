@@ -11,6 +11,7 @@ namespace Content.Client.Kitchen.Visualizers;
 public sealed partial class DeepFriedVisualizerSystem : VisualizerSystem<DeepFriedComponent>
 {
     [Dependency] private SharedAppearanceSystem _appearance = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
 
     private const string FriedShader = "Crispy";
     private const string SpectralShader = "Spectral";
@@ -56,7 +57,7 @@ public sealed partial class DeepFriedVisualizerSystem : VisualizerSystem<DeepFri
 
         foreach (var key in args.RevealedLayers)
         {
-            if (!sprite.LayerMapTryGet(key, out var index) || sprite[index] is not Layer layer)
+            if (!_sprite.LayerMapTryGet((uid, sprite), key, out var index, true) || sprite[index] is not Layer layer)
                 continue;
 
             sprite.LayerSetShader(index, shader); // Frontier: ShaderName<shader
@@ -81,7 +82,7 @@ public sealed partial class DeepFriedVisualizerSystem : VisualizerSystem<DeepFri
 
         foreach (var key in args.RevealedLayers)
         {
-            if (!sprite.LayerMapTryGet(key, out var index) || sprite[index] is not Layer layer)
+            if (!_sprite.LayerMapTryGet((uid, sprite), key, out var index, true) || sprite[index] is not Layer layer)
                 continue;
 
             sprite.LayerSetShader(index, shader); // Frontier: ShaderName<shader
