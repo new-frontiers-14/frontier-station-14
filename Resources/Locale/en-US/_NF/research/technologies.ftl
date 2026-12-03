@@ -72,6 +72,7 @@ nf-research-technology-deterrence = Deterrence Technologies
 nf-research-technology-excavation = Mining Equipment
 nf-research-technology-excavation-storage = Bluespace Ore Storage
 nf-research-technology-explosive-technology = Modular Grenades
+nf-research-technology-grenade-launcher-shells = Grenade Launcher Shells
 nf-research-technology-faux-astro-tiles = Faux Astro-Tiles
 nf-research-technology-fission-generators = Bananium Power Generators
 nf-research-technology-fission-powercells = Fission Powercells
