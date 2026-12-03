@@ -98,7 +98,6 @@ guide-entry-shipyard-skipper = Skipper
 guide-entry-shipyard-spectre = Spectre
 guide-entry-shipyard-stellaris = Stellaris
 guide-entry-shipyard-surveyor = Surveyor
-guide-entry-shipyard-swordfish = Swordfish
 guide-entry-shipyard-vagabond = Vagabond
 
 # Medical Shipyard entries
@@ -112,7 +111,6 @@ guide-entry-shipyard-spirit = Spirit
 guide-entry-shipyard-stasis = Stasis
 guide-entry-shipyard-tyne = Tyne
 guide-entry-shipyard-vitalis = Vitalis
-guide-entry-shipyard-voltage = Voltage
 
 # Frontier Staff Shipyard entries
 guide-entry-shipyard-broom = Broom
@@ -147,6 +145,11 @@ guide-entry-shipyard-paladin = Paladin
 guide-entry-shipyard-prowler = Prowler
 guide-entry-shipyard-rogue = Rogue
 guide-entry-shipyard-templar = Templar
+
+# Blackmarket Shipyard entries
+guide-entry-shipyard-serafina = Serafina
+guide-entry-shipyard-swordfish = Swordfish
+guide-entry-shipyard-voltage = Voltage
 
 # Rules entries
 guide-entry-frontier-rule-zero-tolerance = Zero Tolerance
