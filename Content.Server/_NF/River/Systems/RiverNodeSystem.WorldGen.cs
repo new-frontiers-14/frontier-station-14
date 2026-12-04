@@ -304,7 +304,13 @@ public partial class RiverNodeSystem
             }
             foreach (var anchor in anchors)
             {
-                TryCreateTributary(mapId, anchor);
+                for (int j = 0; j < 100; j++) // Give it a few chances to make a tributary.
+                {
+                    if (TryCreateTributary(mapId, anchor))
+                    {
+                        break;
+                    }
+                }
             }
         }
         Log.Info("Tributaries generated.");

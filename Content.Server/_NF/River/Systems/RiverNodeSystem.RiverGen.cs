@@ -676,9 +676,6 @@ public partial class RiverNodeSystem
         var anchorPos = _transform.GetWorldPosition(anchorNode);
         tributaryNodePositions.Add(anchorPos);
 
-        //What way to go? Well, pick forward or back, then bend the opposite way from any potentially pre-existing Next/Prior node (Shouldn't be more than one each)
-        //Then figure out a minimum angle and a maximum angle, and then just yolo-yeet it randomly in an angle between those two angles.
-
         if (!TryComp<RiverNodeComponent>(anchorNode, out var anchorComp))
         {
             return false;
@@ -739,6 +736,7 @@ public partial class RiverNodeSystem
         var currentPoint = anchorPos;
         var nextPoint = currentPoint + nextDirection.ToWorldVec() * segmentLength;
 
+        //TODO: Make the connection run along the river it crosses if the angle is too sharp, to ease up on the angle. Potentially reducing the amount of nodes, or even cancelling the river as a whole if needed.
         for (var i = 0; i < maxLength; i++)
         {
             // If the tributary loops in on itself, connect it to itself.
@@ -751,27 +749,79 @@ public partial class RiverNodeSystem
                     var nodePos2 = tributaryNodePositions[j];
                     if (CheckLineSegmentIntersect(currentPoint, nextPoint, nodePos1, nodePos2))
                     {
+                        if (tributaryNodePositions.Count < minLength || tributaryNodePositions.Count < 3)
+                        {
+                            return false;
+                        }
                         var dist = DistanceToLineSegmentSquared(currentPoint, nodePos1, nodePos2, out _, out _);
                         if (outwardFlowing)
                         {
+                            // Check here, possibly replace the inside of the above if (outwardFlowing) statement with the check for the angle, and the running along.
                             if (dist > segmentLength * 0.3f)
                             {
-                                tributaryNodePositions.Add(tributaryNodePositions[j]);
+                                var secondToLastPos = tributaryNodePositions[tributaryNodePositions.Count - 2];
+                                var headDirApprox = Angle.FromWorldVec(currentPoint - secondToLastPos);
+                                var segmentDirApprox = Angle.FromWorldVec(nodePos2 - nodePos1);
+
+                                if (CheckCleanConnect(currentPoint, nodePos2, headDirApprox, segmentDirApprox))
+                                {
+                                    tributaryNodePositions.Add(nodePos2);
+                                }
+                                else
+                                {
+                                    return false;
+                                }
                             }
                             else
                             {
-                                tributaryNodePositions[tributaryNodePositions.Count - 1] = nodePos2;
+                                var secondToLastPos = tributaryNodePositions[tributaryNodePositions.Count - 3];
+                                var headPoint = tributaryNodePositions[tributaryNodePositions.Count - 2];
+                                var headDirApprox = Angle.FromWorldVec(headPoint - secondToLastPos);
+                                var segmentDirApprox = Angle.FromWorldVec(nodePos2 - nodePos1);
+
+                                if (CheckCleanConnect(headPoint, nodePos1, headDirApprox, segmentDirApprox))
+                                {
+                                    tributaryNodePositions[tributaryNodePositions.Count - 1] = nodePos2;
+                                }
+                                else
+                                {
+                                    return false;
+                                }
                             }
                         }
                         else
                         {
                             if (dist > segmentLength * 0.3f)
                             {
-                                tributaryNodePositions.Add(nodePos1);
+                                var secondToLastPos = tributaryNodePositions[tributaryNodePositions.Count - 2];
+                                var headDirApprox = Angle.FromWorldVec(secondToLastPos - currentPoint);
+                                var segmentDirApprox = Angle.FromWorldVec(nodePos1 - nodePos2);
+
+                                if (CheckCleanConnect(nodePos1, currentPoint, segmentDirApprox, headDirApprox))
+                                {
+                                    tributaryNodePositions.Add(nodePos1);
+                                }
+                                else
+                                {
+                                    return false;
+                                }
                             }
                             else
                             {
-                                tributaryNodePositions[tributaryNodePositions.Count - 1] = nodePos1;
+                                var secondToLastPos = tributaryNodePositions[tributaryNodePositions.Count - 3];
+                                var headPoint = tributaryNodePositions[tributaryNodePositions.Count - 2];
+
+                                var headDirApprox = Angle.FromWorldVec(secondToLastPos - headPoint);
+                                var segmentDirApprox = Angle.FromWorldVec(nodePos1 - nodePos2);
+
+                                if (CheckCleanConnect(nodePos1, headPoint, segmentDirApprox, headDirApprox))
+                                {
+                                    tributaryNodePositions[tributaryNodePositions.Count - 1] = nodePos1;
+                                }
+                                else
+                                {
+                                    return false;
+                                }
                             }
                         }
                         linked = true;
@@ -787,27 +837,83 @@ public partial class RiverNodeSystem
             // If the tributary tries to cross an existing river, connect to it instead.
             if (CheckAnyRiverIntersection(currentPoint, nextPoint, out var startNode, out var endNode, out var distance))
             {
+                if (tributaryNodePositions.Count < minLength || tributaryNodePositions.Count < 3)
+                {
+                    return false;
+                }
                 // Do stuff to connect it and such.
                 if (outwardFlowing)
                 {
+                    var endNodePos = _transform.GetWorldPosition(endNode);
+                    if (!TryComp<RiverNodeComponent>(endNode, out var endComp))
+                    {
+                        return false;
+                    }
                     if (distance > segmentLength * 0.3f)
                     {
-                        tributaryNodePositions.Add(_transform.GetWorldPosition(endNode));
+                        var secondToLastPos = tributaryNodePositions[tributaryNodePositions.Count - 2];
+                        var headDirApprox = Angle.FromWorldVec(currentPoint - secondToLastPos);
+
+                        if (CheckCleanConnect(currentPoint, endNodePos, headDirApprox, endComp.FlowDirection))
+                        {
+                            tributaryNodePositions.Add(endNodePos);
+                        }
+                        else
+                        {
+                            return false;
+                        }
                     }
                     else
                     {
-                        tributaryNodePositions[tributaryNodePositions.Count - 1] = _transform.GetWorldPosition(endNode);
+                        var secondToLastPos = tributaryNodePositions[tributaryNodePositions.Count - 3];
+                        var headPoint = tributaryNodePositions[tributaryNodePositions.Count - 2];
+                        var headDirApprox = Angle.FromWorldVec(headPoint - secondToLastPos);
+
+                        if (CheckCleanConnect(headPoint, endNodePos, headDirApprox, endComp.FlowDirection))
+                        {
+                            tributaryNodePositions[tributaryNodePositions.Count - 1] = endNodePos;
+                        }
+                        else
+                        {
+                            return false;
+                        }
                     }
                 }
                 else
                 {
+                    var startNodePos = _transform.GetWorldPosition(startNode);
+                    if (!TryComp<RiverNodeComponent>(startNode, out var startComp))
+                    {
+                        return false;
+                    }
                     if (distance > segmentLength * 0.3f)
                     {
-                        tributaryNodePositions.Add(_transform.GetWorldPosition(startNode));
+                        var secondToLastPos = tributaryNodePositions[tributaryNodePositions.Count - 2];
+                        var headDirApprox = Angle.FromWorldVec(secondToLastPos - currentPoint);
+
+                        if (CheckCleanConnect(startNodePos, currentPoint, startComp.FlowDirection, headDirApprox))
+                        {
+                            tributaryNodePositions.Add(startNodePos);
+                        }
+                        else
+                        {
+                            return false;
+                        }
                     }
                     else
                     {
-                        tributaryNodePositions[tributaryNodePositions.Count - 1] = _transform.GetWorldPosition(startNode);
+                        var secondToLastPos = tributaryNodePositions[tributaryNodePositions.Count - 3];
+                        var headPoint = tributaryNodePositions[tributaryNodePositions.Count - 2];
+                        var headDirApprox = Angle.FromWorldVec(secondToLastPos - headPoint);
+
+                        if (CheckCleanConnect(startNodePos, headPoint, startComp.FlowDirection, headDirApprox))
+                        {
+                            tributaryNodePositions[tributaryNodePositions.Count - 1] = startNodePos;
+                        }
+                        else
+                        {
+                            return false;
+                        }
                     }
                 }
                 break;
@@ -888,12 +994,7 @@ public partial class RiverNodeSystem
                 var angleDelta = Math.Abs(Angle.ShortestDistance(flowDirection, nearbyComp.FlowDirection));
                 var nearbyPos = _transform.GetWorldPosition(node);
                 var nodeDistanceSquared = (nearbyPos - nodePositions[i]).LengthSquared();
-                var isBetterFit = false;
-                if (mergeNodeDistanceSquared == -1f || nodeDistanceSquared < mergeNodeDistanceSquared)
-                {
-                    isBetterFit = true;
-                }
-                if (/*(angleDelta < Angle.FromDegrees(100d) && isBetterFit) ||*/ nearbyPos == nodePositions[i])
+                if (nearbyPos == nodePositions[i])
                 {
                     mergeNodeDistanceSquared = nodeDistanceSquared;
                     mergeNode = node;
@@ -993,9 +1094,9 @@ public partial class RiverNodeSystem
                 foreach (var segment in priorNodes)
                 {
                     var priorNodePos = _transform.GetWorldPosition(segment);
-                    averageFlowDirection += priorNodePos - sourcePos;
+                    averageFlowDirection += -(priorNodePos - endPos);
                 }
-                endComp.FlowDirection = Angle.FromWorldVec(averageFlowDirection / sourceComp.NextNodes.Count);
+                endComp.FlowDirection = Angle.FromWorldVec(averageFlowDirection / endComp.PriorNodes.Count);
             }
         }
 
@@ -1275,5 +1376,30 @@ public partial class RiverNodeSystem
         nodeEnumerator.Dispose();
         distance = closestDistance;
         return closestDistance > 0;
+    }
+
+    /// <summary>
+    /// Checks if a node can cleanly connect with another node.
+    /// </summary>
+    /// <param name="originPos">The position of the node that is to flow into the destinationPos</param>
+    /// <param name="destinationPos">The position of the node that is flow away from the originPos</param>
+    /// <param name="originFlowDirection">The direction of flow of the originPos</param>
+    /// <param name="destinationFlowDirection">The direction of flow of the destinationPos</param>
+    /// <returns></returns>
+    public bool CheckCleanConnect(Vector2 originPos, Vector2 destinationPos, Angle originFlowDirection, Angle destinationFlowDirection)
+    {
+        var originToDestination = Angle.FromWorldVec(destinationPos - originPos);
+
+        var originDirDiff = Angle.ShortestDistance(originToDestination, originFlowDirection);
+        var destDirDiff = Angle.ShortestDistance(originToDestination, destinationFlowDirection);
+        var destDirDiffMirrored = -destDirDiff;
+
+        if (Math.Abs(originDirDiff) < Angle.FromDegrees(90d) &&
+            Math.Abs(destDirDiff) < Angle.FromDegrees(90d) &&
+            Math.Abs(Angle.ShortestDistance(originDirDiff, destDirDiffMirrored)) < Angle.FromDegrees(45d))
+        {
+            return true;
+        }
+        return false;
     }
 }
