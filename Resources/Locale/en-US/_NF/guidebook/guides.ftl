@@ -87,6 +87,7 @@ guide-entry-shipyard-loader = Loader
 guide-entry-shipyard-lyrae = Lyrae
 guide-entry-shipyard-mccargo = McCargo
 guide-entry-shipyard-mcdelivery = McDelivery
+guide-entry-shipyard-milkshake = Milkshake
 guide-entry-shipyard-nightlight = Nightlight
 guide-entry-shipyard-nook = Nook
 guide-entry-shipyard-phoenix = Phoenix
@@ -100,7 +101,6 @@ guide-entry-shipyard-stellaris = Stellaris
 guide-entry-shipyard-surveyor = Surveyor
 guide-entry-shipyard-swordfish = Swordfish
 guide-entry-shipyard-vagabond = Vagabond
-guide-entry-shipyard-voltage = Milkshake
 
 # Medical Shipyard entries
 guide-entry-shipyard-akupara = Akupara
