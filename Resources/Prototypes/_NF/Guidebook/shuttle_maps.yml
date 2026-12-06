@@ -646,7 +646,6 @@
   - type: Sprite
     sprite: _NF/Guidebook/shuttle_maps/128x96.rsi
     state: mcdeliver
-    y
 
 - type: entity
   parent: PosterBase
@@ -801,6 +800,17 @@
   - type: Sprite
     sprite: _NF/Guidebook/shuttle_maps/128x96.rsi
     state: skipper
+
+- type: entity
+  parent: PosterBase
+  id: ShuttleMapSpearhead
+  name: "NT Spearhead"
+  description: "Detailed map of a Spearhead shuttle."
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _NF/Guidebook/shuttle_maps/128x96.rsi
+    state: spearhead
 
 - type: entity
   parent: PosterBase
