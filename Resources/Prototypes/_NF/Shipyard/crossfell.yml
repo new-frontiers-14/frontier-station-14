@@ -1,0 +1,33 @@
+# Original layout and integration prepared with OpenAI Codex for Jhona.
+- type: vessel
+  id: Crossfell
+  parent: BaseVessel
+  name: FSC Crossfell
+  description: A cross-dock freighter with twin cargo collars on each beam. A reversible belt moves consignments across the hold while the adjacent aisle stays clear.
+  price: 17500 # Commissioning appraisal 16,618; tier 1 markup 5.3%.
+  category: Small
+  group: Shipyard
+  shuttlePath: /Maps/_NF/Shuttles/crossfell.yml
+  class:
+  - Cargo
+  engine:
+  - Plasma
+
+- type: gameMap
+  id: Crossfell
+  mapName: FSC Crossfell
+  mapPath: /Maps/_NF/Shuttles/crossfell.yml
+  minPlayers: 0
+  stations:
+    Crossfell:
+      stationProto: StandardFrontierVessel
+      components:
+      - type: StationNameSetup
+        mapNameTemplate: 'Crossfell {1}'
+        nameGenerator: !type:NanotrasenNameGenerator
+          prefixCreator: '14'
+      - type: StationJobs
+        availableJobs:
+          ContractorInterview: [0, 0]
+          PilotInterview: [0, 0]
+          MercenaryInterview: [0, 0]
