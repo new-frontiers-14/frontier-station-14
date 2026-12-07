@@ -78,8 +78,8 @@
         reagents:
         - ReagentId: Nutriment
           Quantity: 5
-        - ReagentId: THC
-          Quantity: 2
+        - ReagentId: THC # Frontier
+          Quantity: 2 # Frontier
   - type: Sprite
     state: dank
 
@@ -101,9 +101,10 @@
           Quantity: 10
         - ReagentId: Omnizine
           Quantity: 4
-        - ReagentId: THC
-          Quantity: 4
+        - ReagentId: THC # Frontier
+          Quantity: 4 # Frontier
 
+# Frontier
 - type: entity
   name: spicy-pocket
   parent: FoodDonkpocketBase
@@ -126,6 +127,7 @@
           Quantity: 1
   - type: Sprite
     state: plain
+# End Frontier
 
 - type: entity
   name: warm spicy-pocket
@@ -141,14 +143,14 @@
   - type: SolutionContainerManager
     solutions:
       food:
-        maxVol: 15
+        maxVol: 15 # Frontier
         reagents:
         - ReagentId: Nutriment
           Quantity: 10
         - ReagentId: Omnizine
           Quantity: 2
-        - ReagentId: CapsaicinOil
-          Quantity: 3
+        - ReagentId: CapsaicinOil # Frontier
+          Quantity: 3 # Frontier
   - type: Sprite
     state: spicy
 
