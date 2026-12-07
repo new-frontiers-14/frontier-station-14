@@ -306,6 +306,61 @@
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadEVAHelmetSr
   - type: CatWearable
+  
+- type: entity
+  parent: NFDepartmentalEVASuit
+  id: ClothingOuterEVASuitCC
+  name: centcomm EVA suit
+  description: An EVA suit with a built-in helmet commonly issued to central command officials.
+  components:
+  - type: Sprite
+    layers:
+    - state: icon-base
+      color: "#009100"
+    - state: icon-decals-01
+      color: "#f2b833"
+    - state: icon-reinforced-points
+      color: "#3e3e48"
+    - state: icon-breathing-gear
+    - state: icon-unshaded
+      shader: unshaded
+  - type: Item
+    inhandVisuals:
+      left:
+      - state: inhand-left-base
+        color: "#009100"
+      - state: inhand-left-decals-01
+        color: "#f2b833"
+      - state: inhand-left-reinforced-points
+        color: "#3e3e48"
+      - state: inhand-left-breathing-gear
+      - state: inhand-left-unshaded
+        shader: unshaded
+      right:
+      - state: inhand-right-base
+        color: "#009100"
+      - state: inhand-right-decals-01
+        color: "#f2b833"
+      - state: inhand-right-reinforced-points
+        color: "#3e3e48"
+      - state: inhand-right-breathing-gear
+      - state: inhand-right-unshaded
+        shader: unshaded
+  - type: Clothing
+    clothingVisuals:
+      outerClothing:
+      - state: equipped-base
+        color: "#009100"
+      - state: equipped-decals-01
+        color: "#f2b833"
+      - state: equipped-reinforced-points
+        color: "#3e3e48"
+      - state: equipped-breathing-gear
+      - state: equipped-unshaded
+        shader: unshaded
+  - type: ToggleableClothing
+    clothingPrototype: ClothingHeadEVAHelmetCC
+  - type: CatWearable
 
 - type: entity
   parent: NFDepartmentalEVASuit
@@ -1277,14 +1332,14 @@
   components:
   - type: Sprite
     layers:
-    - state: equipped-base
+    - state: icon-base
       color: "#fff4e2"
-    - state: equipped-reinforced-points
+    - state: icon-reinforced-points
       color: "#606275"
-    - state: equipped-decals-02-boxer
-      map: [ "eva_decal_boxing" ]
-    - state: equipped-breathing-gear
-    - state: equipped-unshaded
+    - state: icon-decals-02-boxer
+      map: [ "decals" ]
+    - state: icon-breathing-gear
+    - state: icon-unshaded
       shader: unshaded
   - type: Clothing
     clothingVisuals:
@@ -1294,14 +1349,18 @@
       - state: equipped-reinforced-points
         color: "#606275"
       - state: equipped-decals-02-boxer
-        map: [ "eva_decal_boxing" ]
+        map: [ "clothingDecals" ]
       - state: equipped-breathing-gear
       - state: equipped-unshaded
         shader: unshaded
   - type: RandomSprite
     available:
-    - eva_decal_boxing:
-        equipped-decals-02-boxer: Cyberpunk
+      - decals:
+          icon-decals-02-boxer: Base
+        clothingDecals:
+          equipped-decals-02-boxer: Base
+    mappedColors:
+      Base: Cyberpunk
   - type: Item
     inhandVisuals:
       left:
