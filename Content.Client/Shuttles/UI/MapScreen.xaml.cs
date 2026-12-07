@@ -27,10 +27,10 @@ namespace Content.Client.Shuttles.UI;
 [GenerateTypedNameReferences]
 public sealed partial class MapScreen : BoxContainer
 {
-    [Dependency] private readonly IEntityManager _entManager = default!;
-    [Dependency] private readonly IGameTiming _timing = default!;
-    [Dependency] private readonly IMapManager _mapManager = default!;
-    [Dependency] private readonly IRobustRandom _random = default!;
+    [Dependency] private IEntityManager _entManager = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IMapManager _mapManager = default!;
+    [Dependency] private IRobustRandom _random = default!;
     private readonly SharedAudioSystem _audio;
     private readonly SharedMapSystem _maps;
     private readonly ShuttleSystem _shuttles;
@@ -116,15 +116,13 @@ public sealed partial class MapScreen : BoxContainer
         MapRadar.InFtl = true;
         MapFTLState.Text = Loc.GetString($"shuttle-console-ftl-state-{_state.ToString()}");
 
-        //frontier - we only allow pre-approved vessels to FTL
-        if (!_entManager.HasComponent<ShuttleFTLComponent>(_shuttleEntity))
-        {
-            MapFTLButton.Visible = false;
-        }
-        else
-        {
-            MapFTLButton.Visible = true;
-        }
+        // Frontier: only allow pre-approved vessels to FTL
+        var canFtl = _entManager.HasComponent<ShuttleFTLComponent>(_shuttleEntity);
+        MapFTLButton.Visible = canFtl;
+        MapFTLState.Visible = canFtl;
+        FTLBar.Visible = canFtl;
+        FTLHeading.Visible = canFtl;
+        // End Frontier
 
         switch (_state)
         {
