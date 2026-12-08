@@ -4,7 +4,7 @@ meta:
   engineVersion: 267.3.0
   forkId: ""
   forkVersion: ""
-  time: 09/08/2026 01:39:42
+  time: 11/19/2026 09:58:58
   entityCount: 2825
 maps: []
 grids:
@@ -9045,7 +9045,7 @@ entities:
     - type: Transform
       pos: -27.5,0.5
       parent: 1
-- proto: GasMixerOnFlipped
+- proto: GasMixerDistroSideOxygenFlipped
   entities:
   - uid: 1200
     components:
@@ -9053,11 +9053,6 @@ entities:
       rot: -1.5707963267948966 rad
       pos: -26.5,2.5
       parent: 1
-    - type: GasMixer
-      inletTwoConcentration: 0.20999998
-      inletOneConcentration: 0.79
-    - type: AtmosPipeColor
-      color: '#0055CCFF'
 - proto: GasOutletInjector
   entities:
   - uid: 1201
@@ -18506,12 +18501,12 @@ entities:
     - type: Transform
       pos: -24.34873,-1.6925987
       parent: 1
-- proto: ToolboxMechanicalFilled
+- proto: ToolboxMechanicalFilledAllTools
   entities:
-  - uid: 2435
+  - uid: 2209
     components:
     - type: Transform
-      pos: -24.612617,-1.3106543
+      pos: -24.611576,-1.3056701
       parent: 1
 - proto: TowelColorOrange
   entities:
