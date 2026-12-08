@@ -13,6 +13,7 @@
     sprite: _NF/Objects/Decoration/posters.rsi
   - type: NFWallmountable
     spawn: RandomPosterAny
+    removable: true
   - type: Damageable
     damageContainer: Inorganic
   - type: Destructible
@@ -1493,6 +1494,9 @@
   - type: Sprite
     sprite: _NF/Objects/Decoration/paintings.rsi
     state: painting
+  - type: NFWallmountable
+    spawn: RandomPainting
+    removable: true
   - type: MultiHandedItem
   - type: Item
     size: Ginormous
