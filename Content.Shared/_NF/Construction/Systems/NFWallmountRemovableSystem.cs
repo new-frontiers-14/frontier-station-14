@@ -66,6 +66,9 @@ public sealed class NFWallmountRemovableSystem : EntitySystem
         if (_net.IsClient)
             return;
 
+        if (EntityManager.IsQueuedForDeletion(ent.Owner))
+            return;
+
         var user = args.User;
         var coordinates = Transform(user).Coordinates;
         var item = SpawnAtPosition(ent.Comp.Item, coordinates);
