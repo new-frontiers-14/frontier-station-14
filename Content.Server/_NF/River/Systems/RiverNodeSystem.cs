@@ -118,8 +118,6 @@ public sealed partial class RiverNodeSystem : SharedRiverNodeSystem
         eventConfig.UseSpaceRivers = config.UseSpaceRivers;
         var transferEvent = new TransferRiverConfigEvent(eventConfig);
         RaiseNetworkEvent(transferEvent);
-
-        Dirty(uid, config);
     }
 
     /// <summary>

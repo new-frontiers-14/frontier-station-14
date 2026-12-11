@@ -22,6 +22,7 @@ public sealed partial class NFRiverConfigComponent : Component
     /// <summary>
     /// The yaml ID of the well prototype you wish to use for river nodes.
     /// </summary>
+    [DataField]
     public string RiverNodeType = "SpaceRiverNode";
 
     /* Arterial River Generation */
