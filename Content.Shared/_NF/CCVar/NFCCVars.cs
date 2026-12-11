@@ -326,7 +326,7 @@ public sealed class NFCCVars
     /// How many base sections make up a river segment (node to node) for rendering purposes. 
     /// </summary>
     public static readonly CVarDef<int> ClientRiverRenderResolution =
-        CVarDef.Create("nf14.rivers.client_render_resolution", 5, CVar.CLIENTONLY | CVar.ARCHIVE);
+        CVarDef.Create("nf14.rivers.client_render_resolution", 8, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
     /// Minimum ClientRiverRenderResolution
@@ -338,7 +338,7 @@ public sealed class NFCCVars
     /// Maximum ClientRiverRenderResolution
     /// </summary>
     public static readonly CVarDef<int> MaxClientRiverRenderResolution =
-        CVarDef.Create("nf14.rivers.max_client_render_resolution", 20, CVar.CLIENT);
+        CVarDef.Create("nf14.rivers.max_client_render_resolution", 8, CVar.CLIENT);
 
     /// <summary>
     /// The brightness that the river mesh will display.
