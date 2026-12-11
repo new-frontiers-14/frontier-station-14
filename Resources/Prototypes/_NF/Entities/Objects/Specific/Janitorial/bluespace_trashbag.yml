@@ -1,0 +1,46 @@
+- type: entity
+  id: NFBluespaceTrashBag
+  parent: TrashBag
+  name: bluespace trash bag
+  description: A robust bag of holding for janitors who work overtime. Magnetises any nearby trash when attached to a belt
+  components:
+  - type: Sprite
+    sprite: _NF/Objects/Specific/Janitorial/bluespace_trashbag.rsi
+    layers:
+    - state: icon-0
+      map: ["enum.StorageFillLayers.Fill"] # screw this 'enum' stuff why does this even exist
+    - state: icon-on-0
+      visible: false
+      map: ["magnet-animation"]
+  - type: GenericVisualizer
+    visuals:
+      enum.StorageFillVisuals.FillLevel:
+        magnet-animation:
+          "0": { state: icon-on-0 }
+          "1": { state: icon-on-1 }
+          "2": { state: icon-on-2 }
+          "3": { state: icon-on-3 }
+      enum.ToggleableVisuals.Enabled:
+        magnet-animation:
+          "True": { visible: true }
+          "False": { visible: false }
+  - type: MagnetPickup
+    magnetCanBeEnabled: false # Why this works backwards...
+  - type: ItemToggle
+    onUse: false
+    onAltUse: true
+    onActivate: false
+  - type: Storage
+    grid:
+    - 0,0,19,9
+  - type: Item
+    size: Ginormous
+    sprite: _NF/Objects/Specific/Janitorial/bluespace_trashbag.rsi
+  - type: ItemToggleExamine
+    on: item-toggle-examine-magnet-on
+    off: item-toggle-examine-magnet-off
+  - type: Clothing
+    sprite: _NF/Objects/Specific/Janitorial/bluespace_trashbag.rsi
+    clothingVisuals:
+      belt:
+      - state: equipped-BELT
