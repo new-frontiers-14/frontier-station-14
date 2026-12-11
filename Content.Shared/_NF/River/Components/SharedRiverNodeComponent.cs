@@ -1,25 +1,20 @@
-using Content.Shared.Access;
-using Content.Shared.Access.Components;
 using Robust.Shared.GameStates;
-using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 using System.Numerics;
 
 namespace Content.Shared._NF.River.Components;
 
-[/*RegisterComponent,*/ NetworkedComponent, /*AutoGenerateComponentState*/]
+[NetworkedComponent]
 public abstract partial class SharedRiverNodeComponent : Component
 {
     /// <summary>
     /// The location of the Node for display purposes.
     /// </summary>
-    //[AutoNetworkedField]
     public Vector2 Location;
 
     /// <summary>
     /// A list of nodes which this node flows into.
     /// </summary>
-    //[AutoNetworkedField]
     [ViewVariables]
     public List<NetEntity> NextNodes = new();
 
@@ -32,21 +27,20 @@ public abstract partial class SharedRiverNodeComponent : Component
     /// <summary>
     /// A list of nodes which flow into this node.
     /// </summary>
-    //[AutoNetworkedField]
     [ViewVariables]
     public List<NetEntity> PriorNodes = new();
 
     /// <summary>
     /// The direction in which the river flows.
     /// </summary>
-    [DataField/*, AutoNetworkedField*/]
+    [DataField]
     public Angle FlowDirection = 0d;
 
     /// <summary>
     /// The distance from the Node that Shuttles are influenced by its effects.
     /// </summary>
-    [DataField/*, AutoNetworkedField*/]
-    public float NodeRange = 40.0f; //TODO: Figure out a reasonable value
+    [DataField]
+    public float NodeRange = 40.0f;
 
     /// <summary>
     /// Whether or not to allow systems to change the flow direction of this Node.

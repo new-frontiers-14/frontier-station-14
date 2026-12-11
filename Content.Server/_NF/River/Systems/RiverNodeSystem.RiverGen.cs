@@ -1,7 +1,6 @@
 using Content.Server._NF.River.Components;
-using Content.Shared.Mobs;
+using Content.Shared._NF.River.Components;
 using Robust.Shared.Map;
-using System.Linq;
 using System.Numerics;
 
 namespace Content.Server._NF.River.Systems;
@@ -21,7 +20,7 @@ public partial class RiverNodeSystem
     /// <returns>Returns true if the action was successful. If false, then all angles returned are at the maximum angle (+/-45 degrees by default).</returns>
     public bool CalculateBoundingAngles(EntityUid well1, EntityUid well2, out Angle well1CCWise, out Angle well1CWise, out Angle well2CCWise, out Angle well2CWise)
     {
-        var maxAngle = Angle.FromDegrees(45d);
+        var maxAngle = Angle.FromDegrees(_riverConfigs.ArterialRiverPairMaxBoundingAngle);
         var well1Pos = _transform.GetWorldPosition(well1);
         var well2Pos = _transform.GetWorldPosition(well2);
         var connectionAngle1 = Angle.FromWorldVec(well2Pos - well1Pos);
@@ -38,7 +37,7 @@ public partial class RiverNodeSystem
             return false;
         }
 
-        // Checks at what angle the lines from the well1's centre to the arrival and departure nodes are relative to the connection angle, with a max of 45 degrees
+        // Checks at what angle the lines from the well1's centre to the arrival and departure nodes are relative to the connection angle, with a max of maxAngles
         // Then assigns those as the boundary angles.
         Vector2 cCWisePos1;
         Vector2 clockWisePos1;
@@ -65,7 +64,7 @@ public partial class RiverNodeSystem
             well1CWise = clockWiseAngle1;
         }
 
-        // Checks at what angle the lines from the well2's centre to the arrival and departure nodes are relative to the connection angle, with a max of 45 degrees
+        // Checks at what angle the lines from the well2's centre to the arrival and departure nodes are relative to the connection angle, with a max of maxAngle
         // Then assigns those as the boundary angles.
         Vector2 cCWisePos2;
         Vector2 clockWisePos2;
@@ -94,30 +93,22 @@ public partial class RiverNodeSystem
         return true;
     }
 
-
-    public bool PointInBounds(Vector2 point, Vector2 left1, Vector2 left2, Vector2 right1, Vector2 right2, Angle left1Angle, Angle left2Angle, Angle right1Angle, Angle right2Angle)
+    /// <summary>
+    /// Finds the distance from a point to a boundary angle pair on one side of a pair of connected wells along the normal of said connection.
+    /// To find the distances to the boundaries on both sides, this function should be called twice, once for the left side, and ones for the right side.
+    /// </summary>
+    /// <param name="posAlongConnection">The position whose distance is to be checked</param>
+    /// <param name="connectionAngle">The Angle of the end well relative to the start well that's connected to it</param>
+    /// <param name="boundaryStart">The point where the boundAngleStart originates from</param>
+    /// <param name="boundaryEnd">The point where the boundAngleEnd originates from</param>
+    /// <param name="boundAngleStart">The angle of the boundary which comes from the start well</param>
+    /// <param name="boundAngleEnd">The angle of the boundary which comes from the end well</param>
+    /// <returns>Returns the distance from posAlongConnection, to the nearest angle along the connection-line normal.</returns>
+    public static float DistanceToBoundary(Vector2 posAlongConnection, Angle connectionAngle, Vector2 boundaryStart, Vector2 boundaryEnd, Angle boundAngleStart, Angle boundAngleEnd)
     {
-        var angleFromL1 = Angle.FromWorldVec(point - left1);
-        var angleFromL2 = Angle.FromWorldVec(point - left2);
-        var angleFromR1 = Angle.FromWorldVec(point - right1);
-        var angleFromR2 = Angle.FromWorldVec(point - right2);
-
-        if (Angle.ShortestDistance(left1Angle, angleFromL1) > 0d ||
-            Angle.ShortestDistance(left2Angle, angleFromL2) < 0d ||
-            Angle.ShortestDistance(right1Angle, angleFromR1) < 0d ||
-            Angle.ShortestDistance(right2Angle, angleFromR2) > 0d)
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    public float DistanceToBoundary(Vector2 posAlongConnection, Angle connectionAngle, Vector2 boundaryStart, Vector2 boundaryEnd, Angle boundAngleStart, Angle boundAngleEnd)
-    {
-        //Reconstructing a triangle to do trigenometry.
         Angle connectionNormal;
         bool leftNormal;
+        // Checks if the normal should be left, or right.
         if (Angle.ShortestDistance(connectionAngle, boundAngleStart) > 0d)
         {
             connectionNormal = connectionAngle + Angle.FromDegrees(90d);
@@ -130,6 +121,7 @@ public partial class RiverNodeSystem
         }
         connectionNormal = connectionNormal.Reduced();
 
+        // Calculate the distance from the posAlongConnection to the boundAngleStart.
         Angle angleStartTheta = Math.Abs(Angle.ShortestDistance(connectionAngle, boundAngleStart));
         var startToPosAlongConnect = Angle.FromWorldVec(boundaryStart - posAlongConnection);
         Angle angleA = Math.Abs(Angle.ShortestDistance(startToPosAlongConnect, connectionNormal));
@@ -163,6 +155,7 @@ public partial class RiverNodeSystem
         Angle connectionNormalEnd;
         bool leftNormalEnd;
         var endConnectionAngle = connectionAngle.Opposite();
+        // Checks if the normal should be left, or right facing.
         if (Angle.ShortestDistance(endConnectionAngle, boundAngleEnd) > 0d)
         {
             connectionNormalEnd = endConnectionAngle + Angle.FromDegrees(90d);
@@ -175,6 +168,7 @@ public partial class RiverNodeSystem
         }
         connectionNormalEnd = connectionNormalEnd.Reduced();
 
+        // Calculate the distance from the posAlongConnection to the boundAngleEnd.
         Angle angleEndTheta = Math.Abs(Angle.ShortestDistance(endConnectionAngle, boundAngleEnd));
         var endToPosAlongConnect = Angle.FromWorldVec(boundaryEnd - posAlongConnection);
         Angle angleD = Math.Abs(Angle.ShortestDistance(endToPosAlongConnect, connectionNormalEnd));
@@ -203,9 +197,20 @@ public partial class RiverNodeSystem
 
         var distanceToEndAngle = Math.Abs(distanceF * Math.Sin(angleE) / Math.Sin(angleF));
 
+        // Get whichever distance is shortest, as that will be the furthest possible distance from the checked position, without being out of bounds.
         return (float)Math.Min(distanceToStartAngle, distanceToEndAngle);
     }
 
+    /// <summary>
+    /// Creates an Arterial river pair between two wells, one river going each way.
+    /// It does this by dividing the length between the two wells into a number of segments, it then randomly assigns the distance from the centreline between two
+    /// outermost boundaries, after which it smooths out these random values to form smoother but still interesting rivers.
+    /// If the wells rotate in opposite directions, a random segment is chosen at which the rivers will cross over.
+    /// </summary>
+    /// <param name="mapId">The map on which the rivers should be generated</param>
+    /// <param name="well1">One of the wells between which the river pair is to generate</param>
+    /// <param name="well2">The other of the wells between which the river pair is to generate</param>
+    /// <returns></returns>
     public bool CreateConnectingRiverPair(MapId mapId, EntityUid well1, EntityUid well2)
     {
         if (!TryComp<RiverWellComponent>(well1, out var wellComp1) ||
@@ -216,12 +221,12 @@ public partial class RiverNodeSystem
 
         var crossRivers = wellComp1.FlowRotation != wellComp2.FlowRotation;
         int crossNode = 0;
-        var crossingLength = 100f;
+        var crossingLength = _riverConfigs.ArterialRiverCrossingLength;
 
-        var nodeRange = 50f; // the default Node Range plus a little padding
+        var nodeRange = _riverConfigs.ArterialRiverExpectedNodeRange + 10f; // the expected Node Range plus a little padding
         var nodeDiameter = nodeRange * 2f;
-        var segmentLength = 250f;
-        var maxSegmentDrift = segmentLength; //How much side-to-side offset can there be per segment? This affects the sharpness of the river bends.
+        var segmentLength = _riverConfigs.RiverSegmentLength;
+        var maxSegmentDrift = segmentLength * _riverConfigs.ArterialRiverMaxSegmentDriftModifier; //How much side-to-side offset can there be per segment? This affects the sharpness of the river bends.
 
         var location1 = _transform.GetWorldPosition(well1);
         var location2 = _transform.GetWorldPosition(well2);
@@ -395,7 +400,6 @@ public partial class RiverNodeSystem
             rightOffsets[i] = rightOffset;
         }
 
-        //TODO: add smoothing here? (Secondary points going along the flow basically)
         leftSidePoints[0] = left1;
         leftSidePoints[lastNodeIndex] = left2;
 
@@ -451,10 +455,6 @@ public partial class RiverNodeSystem
             backwardIterator = crossNode - 2; //No need to handle the crossNode or its prior neighbour.
         }
 
-        Log.Info("forwardIteratorStart: " + forwardIterator.ToString());
-        Log.Info("backwardIteratorStart: " + backwardIterator.ToString());
-
-        //TODO: This is pretty good, and quite clean, just polish it a bit so that things don't overlap and such, there's probably some issues in the logic here or there, but I'm too tired right now to find them.
         while (forwardIterator < lastNodeIndex || backwardIterator > 0)
         {
             if (forwardIterator < lastNodeIndex)
@@ -495,15 +495,6 @@ public partial class RiverNodeSystem
 
                     leftOffsets[forwardIterator] = _random.NextFloat(nearLeft, farLeft);
                     rightOffsets[forwardIterator] = _random.NextFloat(farRight, nearRight);
-
-                    if (leftOffsets[forwardIterator] < rightOffsets[forwardIterator])
-                    {
-                        Log.Error("Wrong order");
-                    }
-                    if (leftOffsets[forwardIterator] - rightOffsets[forwardIterator] < nodeDiameter)
-                    {
-                        Log.Error("Too close");
-                    }
                 }
 
             }
@@ -522,11 +513,7 @@ public partial class RiverNodeSystem
                     float farLeft;
                     float nearRight;
                     float farRight;
-                    if (backwardIterator >= maxRightDistances.Length || backwardIterator < 0 || backwardIterator >= maxLeftDistances.Length ||
-                        priorIndex < 0 || priorIndex >= rightOffsets.Length || priorIndex >= leftOffsets.Length)
-                    {
-                        Log.Error("Index out of bounds!!!!");
-                    }
+
                     var rightBoundaryLimit = MathF.Max(-maxRightDistances[backwardIterator] + nodeDiameter, MathF.Min(rightOffsets[priorIndex], maxLeftDistances[backwardIterator] - nodeDiameter)); // Things are getting too close to eachother when min is higher than max.
                     var leftBoundaryLimit = MathF.Min(maxLeftDistances[backwardIterator] - nodeDiameter, MathF.Max(leftOffsets[priorIndex], -maxRightDistances[backwardIterator] + nodeDiameter));
                     float midBoundaryOffset;
@@ -549,31 +536,12 @@ public partial class RiverNodeSystem
 
                     leftOffsets[backwardIterator] = _random.NextFloat(nearLeft, farLeft);
                     rightOffsets[backwardIterator] = _random.NextFloat(farRight, nearRight);
-                    if (leftOffsets[backwardIterator] < rightOffsets[backwardIterator])
-                    {
-                        Log.Error("Wrong order");
-                    }
-                    if (leftOffsets[backwardIterator] - rightOffsets[backwardIterator] < nodeDiameter)
-                    {
-                        Log.Error("Too close");
-                    }
                 }
             }
 
             forwardIterator++;
             backwardIterator--;
         }
-
-        //DEBUG
-        //List<Vector2> maxLeft = new();
-        //List<Vector2> maxRight = new();
-        //for (int i = 0; i < nodeAmount; i++)
-        //{
-        //    var midNode = Vector2.Lerp(mid1, mid2, i * nodeDivisor);
-        //    maxLeft.Add(midNode + interwellNormal * maxLeftDistances[i]);
-        //    maxRight.Add(midNode + -interwellNormal * maxRightDistances[i]);
-        //}
-        //END DEBUG
 
         for (int i = 1; i < lastNodeIndex; i++)
         {
@@ -638,39 +606,23 @@ public partial class RiverNodeSystem
             }
         }
 
-        //DEBUG STUFF
-        var outOfBoundsCounter = 0;
-        foreach (var node in river1To2)
-        {
-            if (!PointInBounds(node, left1, left2, right1, right2, well1LeftBoundingAngle, well2LeftBoundingAngle, well1RightBoundingAngle, well2RightBoundingAngle))
-            {
-                outOfBoundsCounter++;
-            }
-        }
-        foreach (var node in river2To1)
-        {
-            if (!PointInBounds(node, left1, left2, right1, right2, well1LeftBoundingAngle, well2LeftBoundingAngle, well1RightBoundingAngle, well2RightBoundingAngle))
-            {
-                outOfBoundsCounter++;
-            }
-        }
-
-        Log.Warning("Well1: " + well1.ToString() + " Well2: " + well2.ToString() + " Out Of Bounds Count: " + outOfBoundsCounter.ToString());
-
-        //PopulateRiverFromVector2List(mapId, maxLeft);
-        //PopulateRiverFromVector2List(mapId, maxRight);
-        //END OF DEBUG STUFF                
-
         PopulateRiverFromVector2List(mapId, river1To2);
         PopulateRiverFromVector2List(mapId, river2To1);
 
-        _nodesChanged = true;
         return true;
     }
 
+    /// <summary>
+    /// Attempts to create a Tributary river from an existing node.
+    /// </summary>
+    /// <param name="mapId">The map on which the Tributary should generate</param>
+    /// <param name="anchorNode">The node to which the tributary should anchor</param>
+    /// <param name="minLength">If the tributary is below this length, it will fail to create</param>
+    /// <param name="maxLength">The maximum length a Tributary can be, it will attempt to reach this length</param>
+    /// <returns>Returns true if the Tributary formed correctly.</returns>
     public bool TryCreateTributary(MapId mapId, EntityUid anchorNode, int minLength = 3, int maxLength = 20)
     {
-        var segmentLength = 250f;
+        var segmentLength = _riverConfigs.RiverSegmentLength;
 
         List<Vector2> tributaryNodePositions = new();
         var anchorPos = _transform.GetWorldPosition(anchorNode);
@@ -681,8 +633,8 @@ public partial class RiverNodeSystem
             return false;
         }
         Angle nextDirection = new();
-        Angle minOffsetFromExistingRiver = Angle.FromDegrees(45d);
-        Angle maxAngle = Angle.FromDegrees(70d);
+        Angle minOffsetFromExistingRiver = Angle.FromDegrees(_riverConfigs.TributaryMinAngleFromExistingRiver);
+        Angle maxAngle = Angle.FromDegrees(_riverConfigs.TributaryMaxAngle);
         bool outwardFlowing = true;
         if (_random.Next(2) == 1) // Pick a random direction.
         {
@@ -736,7 +688,6 @@ public partial class RiverNodeSystem
         var currentPoint = anchorPos;
         var nextPoint = currentPoint + nextDirection.ToWorldVec() * segmentLength;
 
-        //TODO: Make the connection run along the river it crosses if the angle is too sharp, to ease up on the angle. Potentially reducing the amount of nodes, or even cancelling the river as a whole if needed.
         for (var i = 0; i < maxLength; i++)
         {
             // If the tributary loops in on itself, connect it to itself.
@@ -756,7 +707,6 @@ public partial class RiverNodeSystem
                         var dist = DistanceToLineSegmentSquared(currentPoint, nodePos1, nodePos2, out _, out _);
                         if (outwardFlowing)
                         {
-                            // Check here, possibly replace the inside of the above if (outwardFlowing) statement with the check for the angle, and the running along.
                             if (dist > segmentLength * 0.3f)
                             {
                                 var secondToLastPos = tributaryNodePositions[tributaryNodePositions.Count - 2];
@@ -937,9 +887,16 @@ public partial class RiverNodeSystem
         return true;
     }
 
+    /// <summary>
+    /// Creates and connects nodes along a path constructed from a Vector2 list.
+    /// </summary>
+    /// <param name="mapId">The map on which the river is to generate</param>
+    /// <param name="nodePositions">The list with positions for all the nodes</param>
+    /// <param name="entryFlowDirection">If customFlowDirs is true, then this defines what angle the first river node should have</param>
+    /// <param name="exitFlowDirection">If customFlowDirs is true, then this defines what angle the last river node should have</param>
+    /// <param name="customFlowDirs">If true, then entry and exitFlowDirection are used for defining the in and out angles of the river flows. If false, the angle will be defined by the direction of the next and prior node positions respectively.</param>
     public void PopulateRiverFromVector2List(MapId mapId, List<Vector2> nodePositions, Angle entryFlowDirection = default, Angle exitFlowDirection = default, bool customFlowDirs = false)
     {
-        //TODO: Polish the shit out of this. Currently nodes connect to nodes that don't face the right way and stuff like that.
         List<EntityUid> nodes1 = new();
         for (var i = 0; i < nodePositions.Count; i++)
         {
@@ -981,22 +938,17 @@ public partial class RiverNodeSystem
             var nodeCoord = new MapCoordinates(nodePositions[i], mapId);
 
             // Check if nodes should be merged with nodes from other rivers.
-            var nearbyNodes = _lookup.GetEntitiesInRange<RiverNodeComponent>(nodeCoord, 80f); //Magic number, TODO: KILL
+            var nearbyNodes = _lookup.GetEntitiesInRange<RiverNodeComponent>(nodeCoord, 1f); //We only connect nodes that are on top of eachother.
             var mergeNode = EntityUid.Invalid;
-            var mergeNodeDistanceSquared = -1f;
             foreach (EntityUid node in nearbyNodes)
             {
                 if (node == priorNode || !TryComp<RiverNodeComponent>(node, out var nearbyComp))
                 {
                     continue;
                 }
-
-                var angleDelta = Math.Abs(Angle.ShortestDistance(flowDirection, nearbyComp.FlowDirection));
                 var nearbyPos = _transform.GetWorldPosition(node);
-                var nodeDistanceSquared = (nearbyPos - nodePositions[i]).LengthSquared();
                 if (nearbyPos == nodePositions[i])
                 {
-                    mergeNodeDistanceSquared = nodeDistanceSquared;
                     mergeNode = node;
                 }
             }
@@ -1008,10 +960,11 @@ public partial class RiverNodeSystem
             // If relevant, create a new node, and connect nodes to form a river segment.
             if (mergeNode == EntityUid.Invalid)
             {
-                var newNode = Spawn("SpaceRiverNode", nodeCoord);
+                var newNode = Spawn(_riverConfigs.RiverNodeType, nodeCoord);
 
-                if (!TryComp<RiverNodeComponent>(newNode, out var newComp))
+                if (newNode == EntityUid.Invalid || !TryComp<RiverNodeComponent>(newNode, out var newComp))
                 {
+                    Log.Error("River Node failed to create! Check for invalid RiverNodeType in the YAML files.");
                     continue; //bad
                 }
                 newComp.FlowDirection = flowDirection;
@@ -1027,6 +980,11 @@ public partial class RiverNodeSystem
         }
     }
 
+    /// <summary>
+    /// Connects two river nodes into a segment.
+    /// </summary>
+    /// <param name="sourceNode">The node via which the flow enters the segment</param>
+    /// <param name="endNode">The node from which the flow leaves the segment</param>
     public void ConnectNodes(EntityUid sourceNode, EntityUid endNode)
     {
         if (!TryComp<RiverNodeComponent>(sourceNode, out var sourceComp) ||
@@ -1037,6 +995,13 @@ public partial class RiverNodeSystem
         ConnectNodes(sourceNode, sourceComp, endNode, endComp);
     }
 
+    /// <summary>
+    /// Connects two river nodes into a segment.
+    /// </summary>
+    /// <param name="sourceNode">The node via which the flow enters the segment</param>
+    /// <param name="sourceComp">The RiverNodeComponent of the sourceNode</param>
+    /// <param name="endNode">The node from which the flow leaves the segment</param>
+    /// <param name="endComp">The RiverNodeComponent of the endNode</param>
     public void ConnectNodes(EntityUid sourceNode, RiverNodeComponent sourceComp, EntityUid endNode, RiverNodeComponent endComp)
     {
         var sourcePos = _transform.GetWorldPosition(sourceNode);
@@ -1105,24 +1070,71 @@ public partial class RiverNodeSystem
     }
 
     /// <summary>
+    /// Removes a segment between two nodes, disconnecting them.
+    /// </summary>
+    /// <param name="node1">One of the nodes to disconnect</param>
+    /// <param name="node2">The other of the nodes to disconnect</param>
+    public void DisconnectNodes(EntityUid node1, EntityUid node2)
+    {
+        if (!TryComp<RiverNodeComponent>(node1, out var comp1) ||
+            !TryComp<RiverNodeComponent>(node2, out var comp2))
+        {
+            return;
+        }
+        DisconnectNodes(GetNetEntity(node1), comp1, GetNetEntity(node2), comp2);
+    }
+
+    /// <summary>
+    /// Removes a segment between two nodes, disconnecting them.
+    /// </summary>
+    /// <param name="node1">One of the nodes to disconnect</param>
+    /// <param name="comp1">The component of the first node</param>
+    /// <param name="node2">The other of the nodes to disconnect</param>
+    /// <param name="comp2">The component of the second node</param>
+    public void DisconnectNodes(EntityUid node1, RiverNodeComponent comp1, EntityUid node2, RiverNodeComponent comp2)
+    {
+        DisconnectNodes(GetNetEntity(node1), comp1, GetNetEntity(node2), comp2);
+    }
+
+    /// <summary>
+    /// Removes a segment between two nodes, disconnecting them.
+    /// </summary>
+    /// <param name="node1">One of the nodes to disconnect</param>
+    /// <param name="comp1">The component of the first node</param>
+    /// <param name="node2">The other of the nodes to disconnect</param>
+    /// <param name="comp2">The component of the second node</param>
+    public void DisconnectNodes(NetEntity node1, RiverNodeComponent comp1, NetEntity node2, RiverNodeComponent comp2)
+    {
+        comp1.NextNodes.RemoveAll(x => x == node2);
+        comp2.NextNodes.RemoveAll(x => x == node1);
+
+        comp1.PriorNodes.RemoveAll(x => x == node2);
+        comp2.PriorNodes.RemoveAll(x => x == node1);
+
+        Dirty(GetEntity(node1), comp1);
+        Dirty(GetEntity(node2), comp2);
+    }
+
+    /// <summary>
     /// Creates a circular river around a location
     /// </summary>
     /// <param name="mapId">The map the well should spawn on</param>
     /// <param name="location">The location around which the well should be centred</param>
-    /// <param name="radius">How wide the well should be</param>
-    /// <param name="clockwise">The flow is clockwise if true, or counterclockwise if false</param>
+    /// <param name="radius">How wide the well should be, measured from centre-point to the middle of the circular rivers</param>
+    /// <param name="spin">What direction the well's flow flows.</param>
     public EntityUid CreateWell(MapId mapId, Vector2 location, float radius, Chirality spin)
     {
-        var well = Spawn("SpaceRiverWell", new MapCoordinates(location, mapId));
+        var well = Spawn(_riverConfigs.WellType, new MapCoordinates(location, mapId));
 
-        if (!TryComp<RiverWellComponent>(well, out var wellComp))
+        if (well == EntityUid.Invalid || !TryComp<RiverWellComponent>(well, out var wellComp))
         {
+            Log.Error("River Well failed to create! Check for Invalid Well Type in the YAML files.");
             return EntityUid.Invalid; // bad
         }
         wellComp.FlowRotation = spin;
         wellComp.Radius = radius;
 
-        var nodeAmount = 16;
+        var nodeAmount = _riverConfigs.WellNodeAmount;
         var randomRotation = _random.NextAngle();
         double angleDiff = 360 / nodeAmount;
         var nodes = new EntityUid[nodeAmount];
@@ -1140,7 +1152,12 @@ public partial class RiverNodeSystem
 
             var nodeCoord = new MapCoordinates(nodePos, mapId);
 
-            nodes[i] = Spawn("SpaceRiverNode", nodeCoord);
+            nodes[i] = Spawn(_riverConfigs.RiverNodeType, nodeCoord);
+            if (nodes[i] == EntityUid.Invalid)
+            {
+                Log.Error("River Node failed to spawn. Make sure the RiverNodeType is correct in the Yaml files.");
+                return EntityUid.Invalid;
+            }
             wellComp.WellNodes.Add(nodes[i]);
 
             if (!TryComp<RiverNodeComponent>(nodes[i], out var comp))
@@ -1190,7 +1207,7 @@ public partial class RiverNodeSystem
     /// <param name="wells">A list of wells to organise.</param>
     public void OrganiseWells(List<EntityUid> wells)
     {
-        var maxAngle = 60d;
+        var maxAngle = _riverConfigs.WellMaxExitAngle;
         foreach (var well in wells)
         {
             if (!TryComp<RiverWellComponent>(well, out var wellComp))
@@ -1386,7 +1403,7 @@ public partial class RiverNodeSystem
     /// <param name="originFlowDirection">The direction of flow of the originPos</param>
     /// <param name="destinationFlowDirection">The direction of flow of the destinationPos</param>
     /// <returns></returns>
-    public bool CheckCleanConnect(Vector2 originPos, Vector2 destinationPos, Angle originFlowDirection, Angle destinationFlowDirection)
+    public static bool CheckCleanConnect(Vector2 originPos, Vector2 destinationPos, Angle originFlowDirection, Angle destinationFlowDirection)
     {
         var originToDestination = Angle.FromWorldVec(destinationPos - originPos);
 

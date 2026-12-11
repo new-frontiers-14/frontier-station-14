@@ -196,31 +196,47 @@ public sealed partial class ShuttleNavControl
     /// <param name="viewAABB">The AABB box of the viewport, used for culling</param>
     private void NFDrawRivers(DrawingHandleBase handle, Matrix3x2 worldToView, Box2 viewAABB)
     {
-        var nodes = _rivers.GetNodeEnumerator();
-        //var nodeEnumerator = EntityQueryEnumerator<RiverNodeComponent>();
-        if (true)//(nodes != null)
+        if (!_rivers.GetRiverConfig().UseSpaceRivers)
         {
-            // The collators collate data from each river segment for batch rendering.
-            List<Vector2> lineCollator = new();
-            List<Vector2> meshCollator = new();
+            return;
+        }
+        var nodes = _rivers.GetNodeEnumerator();
 
-            // TODO: make this set somewhere else so people can easily change the colours.
-            var centreColour = Color.Cyan;
-            var riverColour = Color.DarkGray;
-            riverColour.A = 0.05f;
+        // The collators collate data from each river segment for batch rendering.
+        List<Vector2> lineCollator = new();
+        List<Vector2> meshCollator = new();
 
-            // Iterates through all the river nodes to handle their rendering
-            //foreach (var node in nodes)
-            while (nodes.MoveNext(out var node, out var nodeComp))
+        // TODO: make this set somewhere else so people can easily change the colours.
+        var centreColour = Color.Cyan;
+        var brightMod = (float)_rivers.RiverBrightness * 0.01f;
+        var dimmestColour = new Color(0.28f, 0.28f, 0.35f);
+        var brightestColour = new Color(0.4f, 0.4f, 0.5f);
+        var riverColour = Color.InterpolateBetween(dimmestColour, brightestColour, brightMod);
+
+        // Iterates through all the river nodes to handle their rendering
+        //foreach (var node in nodes)
+        while (nodes.MoveNext(out var node, out var nodeComp))
+        {
+            if (nodeComp == null)//(!_rivers.TryGetNodeData(node, out var nodeComp))
             {
-                if (nodeComp == null)//(!_rivers.TryGetNodeData(node, out var nodeComp))
+                continue;
+            }
+
+            // Handles culling of segments outside of viewAABB
+            var anySegmentInView = false;
+            var nextNodes = _rivers.GetNextNodes(nodeComp);
+            if (nextNodes.Count == 0 && nodeComp.PriorNodes.Count == 0)
+            {
+                var nodePos = _transform.GetWorldPosition(node);
+                var closestPointInView = viewAABB.ClosestPoint(nodePos);
+                if (closestPointInView != nodePos)
                 {
                     continue;
                 }
-
-                // Handles culling of segments outside of viewAABB
-                var anySegmentInView = false;
-                var nextNodes = _rivers.GetNextNodes(nodeComp);
+                anySegmentInView = true;
+            }
+            else
+            {
                 foreach (var nextNode in nextNodes)
                 {
                     if (!nodeComp.BoundingBoxes.TryGetValue(nextNode, out var boundingBox) || !boundingBox.Intersects(viewAABB)) //clientside entity doesn't exist yet, skip for now.
@@ -229,95 +245,82 @@ public sealed partial class ShuttleNavControl
                     }
 
                     anySegmentInView = true;
-
-                    //if (!_rivers.TryGetNodeData(nextNode, out var nextNodeComp))
-                    //{
-                    //    continue;
-                    //}
-                    //
-                    //var controlPointMod = _rivers.GetControlPointModifier(nodeComp, nextNode);
-                    //
-                    //Vector2 controlPoint1 = nodeComp.Location + nodeComp.FlowDirection.ToWorldVec() * controlPointMod;
-                    //Vector2 controlPoint2 = nextNodeComp.Location + -nextNodeComp.FlowDirection.ToWorldVec() * controlPointMod;
-                    //
-                    //handle.DrawCircle(Vector2.Transform(controlPoint1, worldToView), 5f * MinimapScale, Color.Magenta);
-                    //handle.DrawCircle(Vector2.Transform(controlPoint2, worldToView), 5f * MinimapScale, Color.Lime);
-                }
-                if (!anySegmentInView)
-                {
-                    continue;
-                }
-
-                // Gets the central river lines ready for rendering.
-                if (_rivers.LineData.ContainsKey(node))
-                {
-                    var lineData = _rivers.LineData[node];
-                    Vector2[] renderLines = new Vector2[lineData.Length];
-                    for (var j = 0; j < lineData.Length; j++)
-                    {
-                        renderLines[j] = Vector2.Transform(lineData[j], worldToView);
-                    }
-                    Vector2[] lineArray;
-                    if (MinimapScale > 0.2f) // Ensures the dashed lines are only drawn at reasonable zoom levels.
-                    {
-                        var dashLength = 5 * MinimapScale;
-                        var gapLength = 5 * MinimapScale;
-                        lineArray = _rivers.CreateDottedLineSpan(renderLines,
-                            dashSize: dashLength,
-                            gapSize: gapLength,
-                            offset: _flowIndicatorOffset * FlowSpeed * MinimapScale);
-                    }
-                    else
-                    {
-                        lineArray = renderLines;
-                    }
-                    lineCollator.AddRange(lineArray);
-                }
-                else
-                {
-                    bool huh = false;
-                }
-
-                // Gets the river mesh ready for rendering.
-                if (_rivers.MeshData.ContainsKey(node))
-                {
-                    var meshData = _rivers.MeshData[node];
-                    Vector2[] renderMesh = new Vector2[meshData.Length];
-                    for (var i = 0; i < meshData.Length; i++)
-                    {
-                        renderMesh[i] = Vector2.Transform(meshData[i], worldToView);
-                    }
-                    meshCollator.AddRange(renderMesh);
-                }
-                else
-                {
-                    bool huh2 = false;
                 }
             }
-            nodes.Dispose();
-
-            // Render the rivers and their centre lines in batches to not overrun the DrawPrimitives method, while being more performant.
-            const float batchSize = 3f * 4096;
-
-            var triCount = lineCollator.Count;
-            for (var i = 0; i < Math.Ceiling(triCount / batchSize); i++)
+            if (!anySegmentInView)
             {
-                var start = (int)(i * batchSize);
-                var end = (int)Math.Min(triCount, start + batchSize);
+                continue;
+            }
+
+            // Gets the central river lines ready for rendering.
+            if (_rivers.LineData.ContainsKey(node))
+            {
+                var lineData = _rivers.LineData[node];
+                Vector2[] renderLines = new Vector2[lineData.Length];
+                for (var j = 0; j < lineData.Length; j++)
+                {
+                    renderLines[j] = Vector2.Transform(lineData[j], worldToView);
+                }
+                Vector2[] lineArray;
+                if (MinimapScale > 0.2f) // Ensures the dashed lines are only drawn at reasonable zoom levels.
+                {
+                    var dashLength = 5 * MinimapScale;
+                    var gapLength = 5 * MinimapScale;
+                    lineArray = _rivers.CreateDottedLineSpan(renderLines,
+                        dashSize: dashLength,
+                        gapSize: gapLength,
+                        offset: _flowIndicatorOffset * FlowSpeed * MinimapScale);
+                }
+                else
+                {
+                    lineArray = renderLines;
+                }
+                lineCollator.AddRange(lineArray);
+            }
+            else
+            {
+                bool huh = false;
+            }
+
+            // Gets the river mesh ready for rendering.
+            if (_rivers.MeshData.ContainsKey(node))
+            {
+                var meshData = _rivers.MeshData[node];
+                Vector2[] renderMesh = new Vector2[meshData.Length];
+                for (var i = 0; i < meshData.Length; i++)
+                {
+                    renderMesh[i] = Vector2.Transform(meshData[i], worldToView);
+                }
+                meshCollator.AddRange(renderMesh);
+            }
+            else
+            {
+                bool huh2 = false;
+            }
+        }
+        nodes.Dispose();
+
+        // Render the rivers and their centre lines in batches to not overrun the DrawPrimitives method, while being more performant.
+        const float batchSize = 3f * 4096;
+
+        if (MinimapScale > 0.05f) //Mostly unnecessary, but stops drawing vertices when you zoom out way too much, just in case.
+        {
+            var vertCount = meshCollator.Count;
+            for (var j = 0; j < Math.Ceiling(vertCount / batchSize); j++)
+            {
+                var start = (int)(j * batchSize);
+                var end = (int)Math.Min(vertCount, start + batchSize);
                 var count = end - start;
-                handle.DrawPrimitives(DrawPrimitiveTopology.LineList, new Span<Vector2>(lineCollator.ToArray(), start, count), centreColour);
+                handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, new Span<Vector2>(meshCollator.ToArray(), start, count), riverColour);
             }
-            if (MinimapScale > 0.05f) //Mostly unnecessary, but stops drawing vertices when you zoom out way too much, just in case.
-            {
-                var vertCount = meshCollator.Count;
-                for (var j = 0; j < Math.Ceiling(vertCount / batchSize); j++)
-                {
-                    var start = (int)(j * batchSize);
-                    var end = (int)Math.Min(vertCount, start + batchSize);
-                    var count = end - start;
-                    handle.DrawPrimitives(DrawPrimitiveTopology.TriangleList, new Span<Vector2>(meshCollator.ToArray(), start, count), riverColour);
-                }
-            }
+        }
+        var triCount = lineCollator.Count;
+        for (var i = 0; i < Math.Ceiling(triCount / batchSize); i++)
+        {
+            var start = (int)(i * batchSize);
+            var end = (int)Math.Min(triCount, start + batchSize);
+            var count = end - start;
+            handle.DrawPrimitives(DrawPrimitiveTopology.LineList, new Span<Vector2>(lineCollator.ToArray(), start, count), centreColour);
         }
     }
 

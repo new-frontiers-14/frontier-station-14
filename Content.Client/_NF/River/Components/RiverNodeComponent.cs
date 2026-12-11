@@ -1,10 +1,4 @@
 using Content.Shared._NF.River.Components;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Content.Client._NF.River.Components;
 
@@ -12,10 +6,8 @@ namespace Content.Client._NF.River.Components;
 public sealed partial class RiverNodeComponent : SharedRiverNodeComponent
 {
     /// <summary>
-    /// The mesh of the river segments that spring from this node. For Mass Scanner rendering.
+    /// Stores a bounding box for each node-NextNode pair, with the dictionary key being the NextNode ID.
     /// </summary>
-    public Vector2[] SegmentMesh;
-
     public readonly Dictionary<EntityUid, Box2> BoundingBoxes = new();
 }
 

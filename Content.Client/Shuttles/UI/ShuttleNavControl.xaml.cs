@@ -149,8 +149,9 @@ public sealed partial class ShuttleNavControl : BaseShuttleControl
     {
         base.Draw(handle);
 
-        DrawBacking(handle);
-        DrawCircles(handle);
+        // Frontier: Moved down to allow NFDrawRivers to draw after DrawBacking, but before DrawCircles.
+        // DrawBacking(handle);
+        // DrawCircles(handle);
 
         // No data
         if (_coordinates == null || _rotation == null)
@@ -174,13 +175,25 @@ public sealed partial class ShuttleNavControl : BaseShuttleControl
         var ourEntMatrix = Matrix3Helpers.CreateTransform(_transform.GetWorldPosition(xform), ourEntRot);
         var shuttleToWorld = Matrix3x2.Multiply(posMatrix, ourEntMatrix);
         Matrix3x2.Invert(shuttleToWorld, out var worldToShuttle);
-        // Frontier: MidpointVector<Midpoint
-        var shuttleToView = Matrix3x2.CreateScale(new Vector2(MinimapScale, -MinimapScale)) * Matrix3x2.CreateTranslation(MidPoint);
-        // End Frontier
 
-        // Frontier: north line drawing
+        // Frontier: 
+        // MidpointVector<Midpoint
+        var shuttleToView = Matrix3x2.CreateScale(new Vector2(MinimapScale, -MinimapScale)) * Matrix3x2.CreateTranslation(MidPoint);
+
+        // Use ScaledWorldRange for culling. WorldRange doesnt account for the viewport resizing
         var rot = ourEntRot + _rotation.Value;
+        var viewBounds = new Box2Rotated(new Box2(-ScaledWorldRange.X, -ScaledWorldRange.Y, ScaledWorldRange.X, ScaledWorldRange.Y).Translated(mapPos.Position), rot, mapPos.Position);
+
+        // New background draw position, viewAABB position, and draw rivers. DrawRivers *Has* to be after DrawBacking and *Before* everything else, as it draws in solid colours without alpha.
+        var viewAABB = viewBounds.CalcBoundingBox();
+        DrawBacking(handle);
+        var worldToView = worldToShuttle * shuttleToView;
+        NFDrawRivers(handle, worldToView, viewAABB);
+        DrawCircles(handle);
+
+        // north line drawing
         DrawNorthLine(handle, rot);
+        // End Frontier
 
         // Draw our grid in detail
         var ourGridId = xform.GridUid;
@@ -208,15 +221,8 @@ public sealed partial class ShuttleNavControl : BaseShuttleControl
 
         handle.DrawPrimitives(DrawPrimitiveTopology.TriangleFan, radarPosVerts, Color.Lime);
 
-        // Frontier: Use ScaledWorldRange for culling. WorldRange doesnt account for the viewport resizing
-        var viewBounds = new Box2Rotated(new Box2(-ScaledWorldRange.X, -ScaledWorldRange.Y, ScaledWorldRange.X, ScaledWorldRange.Y).Translated(mapPos.Position), rot, mapPos.Position);
-        // End Frontier
-        var viewAABB = viewBounds.CalcBoundingBox();
-
-        // Frontier: Draw Rivers
-        var worldToView = worldToShuttle * shuttleToView;
-        NFDrawRivers(handle, worldToView, viewAABB);
-        // End Frontier
+        // Frontier: Moved up to allow the requirements for NFDrawRivers to be fulfilled.
+        // var viewAABB = viewBounds.CalcBoundingBox();
 
         _grids.Clear();
         _mapManager.FindGridsIntersecting(xform.MapID, new Box2(mapPos.Position - MaxRadarRangeVector, mapPos.Position + MaxRadarRangeVector), ref _grids, approx: true, includeMap: false);

@@ -339,4 +339,22 @@ public sealed class NFCCVars
     /// </summary>
     public static readonly CVarDef<int> MaxClientRiverRenderResolution =
         CVarDef.Create("nf14.rivers.max_client_render_resolution", 20, CVar.CLIENT);
+
+    /// <summary>
+    /// The brightness that the river mesh will display.
+    /// </summary>
+    public static readonly CVarDef<int> RiverBrightness =
+        CVarDef.Create("nf14.rivers.river_brightness", 25, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    /// Minimum RiverBrightness
+    /// </summary>
+    public static readonly CVarDef<int> MinRiverBrightness =
+        CVarDef.Create("nf14.rivers.min_river_brightness", 0, CVar.CLIENT);
+
+    /// <summary>
+    /// Maximum RiverBrightness
+    /// </summary>
+    public static readonly CVarDef<int> MaxRiverBrightness =
+        CVarDef.Create("nf14.rivers.max_river_brightness", 100, CVar.CLIENT);
 }

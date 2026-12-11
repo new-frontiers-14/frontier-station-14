@@ -1,7 +1,6 @@
 using Content.Server._NF.River.Components;
 using Content.Shared.Shuttles.Components;
 using Robust.Shared.Map;
-using System.Linq;
 using System.Numerics;
 
 namespace Content.Server._NF.River.Systems;
@@ -20,13 +19,21 @@ public partial class RiverNodeSystem
 
         public override string ToString() => $"({Start}, {End})";
     }
+
+    /// <summary>
+    /// A river generation method that creates a number of 'wells', consisting of circular rivers surrounding POIs and a few empty points in space.
+    /// The river generation connects these wells with arterial rivers running back and forth between each connected well pair.
+    /// The river generation also produces tributaries that spring off from, or connect into these wells and arterial rivers and other tributaries.
+    /// </summary>
+    /// <param name="mapId">The map on which these rivers should be generated</param>
+    /// <param name="pois">A list of all the Points of Interest to be considered for Well assignment.</param>
     public void POIArterialRiverGen(MapId mapId, List<EntityUid> pois)
     {
         Log.Info("Initiating POI based Arterial River generation");
         // There's a *lot* of loops in this, this can probably be optimised, but it's only run once, so this will do for now.
-        var unitDistance = 3000f; //2500 or 3000? TODO: make this not a magic number.
-        int maxTributaries = 30; // TODO: make externally accessible.
-        int maxWells = 20; // TODO: make externally accessible.
+        var unitDistance = _riverConfigs.WorldGenPOIConnectionRange;
+        int maxTributaries = _riverConfigs.WorldGenMaxTributaries;
+        int maxWells = _riverConfigs.WorldGenMaxWells;
 
         var validPois = FilterValidPOIs(mapId, pois);
         var poiPositions = GetPOIPositions(validPois);
@@ -36,7 +43,7 @@ public partial class RiverNodeSystem
         var maxGhostWells = maxWells - poiPositions.Count;
         for (int i = 0; i < maxGhostWells; i++)
         {
-            if (!TryGenerateGhostWellPosition(poiPositions, 1000f, 6000f, 8000f, out var newWellPos))
+            if (!TryGenerateGhostWellPosition(poiPositions, _riverConfigs.WorldGenGhostWellExclusionRange, _riverConfigs.WorldGenGhostWellMinDistance, _riverConfigs.WorldGenGhostWellMaxDistance, out var newWellPos))
             {
                 break;
             }
@@ -53,7 +60,7 @@ public partial class RiverNodeSystem
             {
                 spin = Chirality.Clockwise;
             }
-            wells.Add(CreateWell(mapId, poi, 200f, spin));
+            wells.Add(CreateWell(mapId, poi, _riverConfigs.WellRadius, spin));
         }
         Log.Info("Wells generated.");
 
@@ -84,7 +91,7 @@ public partial class RiverNodeSystem
                             continue;
                         }
                         var distanceCheckWellPos = _transform.GetWorldPosition(distanceCheckWell);
-                        if (DistanceToLineSegmentSquared(distanceCheckWellPos, wellPosition, otherWellPosition, out var _, out var t) < MathF.Pow(300f, 2) || t > 1f || t < 0f) //300f is pretty arbitrary, but 200 radius + 100 buffer.
+                        if (DistanceToLineSegmentSquared(distanceCheckWellPos, wellPosition, otherWellPosition, out var _, out var t) < MathF.Pow(_riverConfigs.WellRadius + 100f, 2) || t > 1f || t < 0f) //Well radius + 100f buffer.
                         {
                             tooCloseToPoi = true;
                             break;
@@ -306,7 +313,7 @@ public partial class RiverNodeSystem
             {
                 for (int j = 0; j < 100; j++) // Give it a few chances to make a tributary.
                 {
-                    if (TryCreateTributary(mapId, anchor))
+                    if (TryCreateTributary(mapId, anchor, _riverConfigs.TributaryMinLength, _riverConfigs.TributaryMaxLength))
                     {
                         break;
                     }
@@ -449,17 +456,7 @@ public partial class RiverNodeSystem
         var line2Start = _transform.GetWorldPosition(line2.Start);
         var line2End = _transform.GetWorldPosition(line2.End);
 
-        //var dX1 = line1End.X - line1Start.X;
-        //var dX2 = line2End.X - line2Start.X;
-        //var dY1 = line1End.Y - line1Start.Y;
-        //var dY2 = line2End.Y - line2Start.Y;
-        //
-        //var p0 = dY2 * (line2End.X - line1Start.X) - dX2 * (line2End.Y - line1Start.Y);
-        //var p1 = dY2 * (line2End.X - line1End.X) - dX2 * (line2End.Y - line1End.Y);
-        //var p2 = dY1 * (line1End.X - line2Start.X) - dX1 * (line1End.Y - line2Start.Y);
-        //var p3 = dY1 * (line1End.X - line2End.X) - dX1 * (line1End.Y - line2End.Y);
-
-        return CheckLineSegmentIntersect(line1Start, line1End, line2Start, line2End);//(p0 * p1 < 0 && p2 * p3 < 0);
+        return CheckLineSegmentIntersect(line1Start, line1End, line2Start, line2End);
     }
 
     /// <summary>

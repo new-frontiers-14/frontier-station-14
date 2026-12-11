@@ -522,17 +522,19 @@ public sealed partial class MoverController : SharedMoverController
                 var maxVelocity = ObtainMaxVel(localVel, shuttle); // max for current travel dir
                 var maxWishVelocity = ObtainMaxVel(totalForce, shuttle);
 
-                // Frontier: TODO: Figure out if all of this is needed. (I don't fully understand this yet) (Is maxVelocity the best input? for GetVelocityModifier?)
-                if (TryComp<RiverFlowReceiverComponent>(shuttleUid, out var flowReceiver))
+                // Frontier: River influence handling.
+                if (_riverSystem.GetRiverConfig().UseSpaceRivers)
                 {
-                    if (flowReceiver.InRiver)
+                    if (TryComp<RiverFlowReceiverComponent>(shuttleUid, out var flowReceiver))
                     {
-                        var shuttlePosition = _xformSystem.GetWorldPosition(shuttleUid, xformQuery);
-                        // Modify the max velocity, force, and acceleration? when in a River.
-                        var velocityMod = _riverSystem.ObtainVelocityModifier(shuttleUid, shuttleNorthAngle.RotateVec(maxVelocity), flowReceiver);
-                        maxVelocity *= velocityMod;
-                        maxWishVelocity *= velocityMod;
-                        totalForce *= velocityMod;
+                        if (flowReceiver.InfluencingNodes.Count > 0)
+                        {
+                            // Modify the max velocity, force, and acceleration? when in a River.
+                            var velocityMod = _riverSystem.ObtainVelocityModifier(shuttleUid, shuttleNorthAngle.RotateVec(maxVelocity), flowReceiver);
+                            maxVelocity *= velocityMod;
+                            maxWishVelocity *= velocityMod;
+                            totalForce *= velocityMod;
+                        }
                     }
                 }
                 // Frontier End

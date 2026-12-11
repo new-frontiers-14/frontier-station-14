@@ -15,7 +15,7 @@
                 <CheckBox Name="ViewportLowResCheckBox" Text="{Loc 'ui-options-vp-low-res'}" />
                 <CheckBox Name="ParallaxLowQualityCheckBox" Text="{Loc 'ui-options-parallax-low-quality'}" />
                 <CheckBox Name="AmbientOcclusionCheckBox" Text="{Loc 'ui-options-ambient-occlusion'}" />
-                <ui:OptionSlider Name="SliderQualityRivers" Title="River Quality:" /> <!--Frontier: Add River Quality slider TODO: Localisation-->
+                <ui:OptionSlider Name="SliderQualityRivers" Title="{Loc 'ui-options-river-quality'}" /> <!--Frontier: Added River Quality slider-->
 
                 <!-- Interface -->
                 <Label Text="{Loc 'ui-options-interface-label'}" StyleClasses="LabelKeyText"/>
@@ -30,6 +30,7 @@
                 <CheckBox Name="ViewportVerticalFitCheckBox"
                           Text="{Loc 'ui-options-vp-vertical-fit'}"
                           ToolTip="{Loc 'ui-options-vp-vertical-fit-tooltip'}" />
+				<ui:OptionSlider Name="SliderBrightnessRivers" Title="{Loc 'ui-options-river-brightness'}" /> <!--Frontier: Added River Brightness slider-->
 
                 <!-- Misc -->
                 <Label Text="{Loc 'ui-options-misc-label'}" StyleClasses="LabelKeyText"/>

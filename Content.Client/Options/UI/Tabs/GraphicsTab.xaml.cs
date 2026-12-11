@@ -25,12 +25,17 @@ public sealed partial class GraphicsTab : Control
         Control.AddOption(new OptionFullscreen(Control, _cfg, FullscreenCheckBox));
         Control.AddOption(new OptionLightingQuality(Control, _cfg, DropDownLightingQuality));
 
-        //Frontier: Adds River render resolution slider
+        //Frontier: Adds River render options
         Control.AddOptionSlider(
             NFCCVars.ClientRiverRenderResolution,
             SliderQualityRivers,
             _cfg.GetCVar(NFCCVars.MinClientRiverRenderResolution),
             _cfg.GetCVar(NFCCVars.MaxClientRiverRenderResolution));
+        Control.AddOptionSlider(
+            NFCCVars.RiverBrightness,
+            SliderBrightnessRivers,
+            _cfg.GetCVar(NFCCVars.MinRiverBrightness),
+            _cfg.GetCVar(NFCCVars.MaxRiverBrightness));
         //End Frontier
 
         Control.AddOptionDropDown(

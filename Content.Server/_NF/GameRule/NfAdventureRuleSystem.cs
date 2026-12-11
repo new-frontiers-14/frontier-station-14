@@ -25,6 +25,7 @@ using Robust.Shared.Network;
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Content.Server._NF.River.Systems;
+using Content.Shared._NF.River.Components;
 
 namespace Content.Server._NF.GameRule;
 
@@ -248,15 +249,21 @@ public sealed partial class NFAdventureRuleSystem : GameRuleSystem<NFAdventureRu
         _poi.GenerateUniques(mapUid, remainingUniqueProtosBySpawnGroup, out component.UniquePois);
 
         // Load all generated Pois into a list, and send them over to the RiverNodeSystem for river generation.
-        List<EntityUid> pois = new();
-        pois.AddRange(component.CargoDepots);
-        pois.AddRange(component.MarketStations);
-        pois.AddRange(component.RequiredPois);
-        pois.AddRange(component.OptionalPois);
-        pois.AddRange(component.UniquePois);
+        if (TryComp<NFRiverConfigComponent>(uid, out var riverConfig))
+        {
+            if (riverConfig.UseSpaceRivers)
+            {
 
-        _rivers.POIArterialRiverGen(mapUid, pois);
+                List<EntityUid> pois = new();
+                pois.AddRange(component.CargoDepots);
+                pois.AddRange(component.MarketStations);
+                pois.AddRange(component.RequiredPois);
+                pois.AddRange(component.OptionalPois);
+                pois.AddRange(component.UniquePois);
 
+                _rivers.POIArterialRiverGen(mapUid, pois);
+            }
+        }
         base.Started(uid, component, gameRule, args);
 
         // Using invalid entity, we don't have a relevant entity to reference here.
