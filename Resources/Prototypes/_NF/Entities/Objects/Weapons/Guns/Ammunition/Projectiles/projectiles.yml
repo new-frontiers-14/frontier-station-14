@@ -464,6 +464,12 @@
   parent: PelletGrapeshot
   id: NFPelletGrapeshot
   categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Piercing: 20
+        Structural: 5
 
 - type: entity
   parent: NFPelletGrapeshot
@@ -479,6 +485,11 @@
   parent: PelletGlass
   id: NFPelletGlass
   categories: [ HideSpawnMenu ]
+  components:
+  - type: Projectile
+    damage:
+      types:
+        Slash: 15
 
 - type: entity
   parent: NFPelletGlass
