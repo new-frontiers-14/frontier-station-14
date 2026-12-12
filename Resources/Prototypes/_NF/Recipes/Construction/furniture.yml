@@ -338,6 +338,18 @@
   conditions:
     - !type:TileNotBlocked
 
+- type: construction
+  id: FestiveTree
+  graph: FestiveTreeGraph
+  startNode: start
+  targetNode: FestiveTreeNode
+  category: construction-category-misc
+  objectType: Structure
+  placementMode: SnapgridCenter
+  canBuildInImpassable: false
+  conditions:
+    - !type:TileNotBlocked
+
 # Banners
 - type: construction
   id: BannerNanotrasen
