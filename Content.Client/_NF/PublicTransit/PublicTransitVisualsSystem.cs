@@ -10,16 +10,17 @@ namespace Content.Client._NF.PublicTransit;
 public sealed partial class PublicTransitSystem : VisualizerSystem<PublicTransitVisualsComponent>
 {
     [Dependency] private AppearanceSystem _appearance = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
 
     protected override void OnAppearanceChange(EntityUid uid, PublicTransitVisualsComponent comp, ref AppearanceChangeEvent args)
     {
         if (args.Sprite == null
             || !_appearance.TryGetData(uid, PublicTransitVisuals.Livery, out Color color)
-            || !args.Sprite.LayerMapTryGet(PublicTransitVisualLayers.Livery, out int layer))
+            || !_sprite.LayerMapTryGet((uid, args.Sprite), PublicTransitVisualLayers.Livery, out var layer, true))
         {
             return;
         }
 
-        args.Sprite.LayerSetColor(layer, color);
+        _sprite.LayerSetColor((uid, args.Sprite), layer, color);
     }
 }
