@@ -110,7 +110,7 @@
   - type: Speech
     speechSounds: Harpy
     speechVerb: Harpy
-    allowedEmotes: ['Meow', 'Hiss', 'Mew', 'Purr', 'Growl', 'Bark', 'Snarl', 'Whine', 'Howl', 'Awoo', 'HarpyHonk', 'HarpyRing', 'HarpyPew', 'HarpyBang', 'HarpyBeep', 'HarpyRev', 'HarpyCaw', 'Squish', 'Chitter', 'Chirp', 'Squeak', 'Click', 'HarpyQuack', 'HarpySquawk', 'Belch', 'Bubble', 'Pop', 'Flap'] # Frontier: add Belch, Bubble, Pop, Flap
+    allowedEmotes: ['Meow', 'Hiss', 'Mew', 'Purr', 'Growl', 'Bark', 'Snarl', 'Whine', 'Howl', 'Awoo', 'Honk', 'HarpyRing', 'HarpyPew', 'HarpyBang', 'Beep', 'HarpyRev', 'HarpyCaw', 'Squish', 'Chitter', 'Chirp', 'Squeak', 'Click', 'HarpyQuack', 'HarpySquawk', 'Belch', 'Bubble', 'Pop', 'Flap'] # Frontier: add Belch, Bubble, Pop, Flap
   - type: Vocal
     sounds:
       Male: SoundsHarpyMale
@@ -138,11 +138,13 @@
     femaleDisplacements: {} # Frontier: female jumpsuit displacement
   - type: HarpyVisuals
   - type: UltraVision
-#  - type: Tag # Frontier
-#    tags: # Frontier
-#    - CanPilot # Frontier
-#    - FootstepSound # Frontier
-#    - DoorBumpOpener # Frontier
+  - type: Tag # Frontier: from BaseMobSpecies
+    tags: # Frontier
+    - CanPilot # Frontier
+    - FootstepSound # Frontier
+    - DoorBumpOpener # Frontier
+    - AnomalyHost # Frontier
+    - SiliconMimicry # Frontier: added
 
 - type: entity
   save: false
