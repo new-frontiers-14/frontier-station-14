@@ -112,7 +112,9 @@ namespace Content.Server.Kitchen.EntitySystems
 
                         // Maximum number of items we can process in the stack without going over AvailableVolume
                         // We add a small tolerance, because floats are inaccurate.
-                        var fitsCount = (int) (stack.Count * FixedPoint2.Min(containerSolution.AvailableVolume / totalVolume + 0.01, 1));
+                        // Frontier: Actually, the division is FixedPoint2/FixedPoint2, effectively an integer division, so changed from
+                        // var fitsCount = (int) (stack.Count * FixedPoint2.Min(containerSolution.AvailableVolume / totalVolume + 0.01, 1));
+                        var fitsCount = (int) (stack.Count * FixedPoint2.Min(containerSolution.AvailableVolume / totalVolume, 1));
                         if (fitsCount <= 0)
                             continue;
 
@@ -122,17 +124,28 @@ namespace Content.Server.Kitchen.EntitySystems
                         scaledSolution.ScaleSolution(fitsCount);
                         solution = scaledSolution;
 
-                        _stackSystem.SetCount(item, stack.Count - fitsCount); // Setting to 0 will QueueDel
+                        //Frontier: checking for success before destroying contents
+                        if (_solutionContainersSystem.TryAddSolution(containerSoln.Value, solution))
+                        {
+                            _stackSystem.SetCount(item, stack.Count - fitsCount); // Setting to 0 will QueueDel
+                        }
+                        //end of Frontier changes
                     }
                     else
                     {
                         if (solution.Volume > containerSolution.AvailableVolume)
                             continue;
 
-                        _destructible.DestroyEntity(item);
+                        //Frontier: checking for success before destroying contents
+                        if (_solutionContainersSystem.TryAddSolution(containerSoln.Value, solution))
+                        {
+                            _destructible.DestroyEntity(item);
+                        }
+                        //end of Frontier changes
                     }
 
-                    _solutionContainersSystem.TryAddSolution(containerSoln.Value, solution);
+                    //Frontier: moved into the if/else above, to check for success before removing anything
+                    //_solutionContainersSystem.TryAddSolution(containerSoln.Value, solution);
                 }
 
                 _userInterfaceSystem.ServerSendUiMessage(uid, ReagentGrinderUiKey.Key,
