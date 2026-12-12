@@ -1,0 +1,34 @@
+﻿- type: entity
+  name: River Node
+  id: SpaceRiverNode
+  description: "A starting and/or end point of space rivers."
+  parent: MarkerBase
+  components:
+    - type: RiverNode
+    - type: Transform
+      gridTraversal: false
+      noRot: true
+      anchored: false
+    - type: Sprite
+      layers:
+      - sprite: Markers/cross.rsi
+        state: blue
+        shader: unshaded
+
+- type: entity
+  name: River Well
+  id: SpaceRiverWell
+  description: "A place where rivers circle, collect, and spring from."
+  parent: MarkerBase
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: RiverWell
+  - type: Transform
+    gridTraversal: false
+    noRot: true
+    anchored: false
+  - type: Sprite
+    layers:
+    - sprite: Markers/cross.rsi
+      state: blue
+      shader: unshaded
