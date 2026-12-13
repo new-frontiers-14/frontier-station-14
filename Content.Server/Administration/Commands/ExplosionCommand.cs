@@ -34,7 +34,7 @@ public sealed partial class OpenExplosionEui : LocalizedEntityCommands
 }
 
 [AdminCommand(AdminFlags.Fun)] // for the admin. Not so much for anyone else.
-public sealed class ExplosionCommand : LocalizedEntityCommands
+public sealed partial class ExplosionCommand : LocalizedEntityCommands
 {
     [Dependency] private IPrototypeManager _prototypeManager = default!;
     [Dependency] private ExplosionSystem _explosion = default!;

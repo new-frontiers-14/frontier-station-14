@@ -64,7 +64,7 @@ namespace Content.Server.Voting
     }
 
     [AdminCommand(AdminFlags.Round)]
-    public sealed class CreateCustomCommand : LocalizedEntityCommands
+    public sealed partial class CreateCustomCommand : LocalizedEntityCommands
     {
         [Dependency] private IVoteManager _voteManager = default!;
         [Dependency] private IAdminLogManager _adminLogger = default!;
