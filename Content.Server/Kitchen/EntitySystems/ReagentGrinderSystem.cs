@@ -124,27 +124,27 @@ namespace Content.Server.Kitchen.EntitySystems
                         scaledSolution.ScaleSolution(fitsCount);
                         solution = scaledSolution;
 
-                        //Frontier: checking for success before destroying contents
+                        // Frontier: checking for success before destroying contents
                         if (_solutionContainersSystem.TryAddSolution(containerSoln.Value, solution))
                         {
                             _stackSystem.SetCount(item, stack.Count - fitsCount); // Setting to 0 will QueueDel
                         }
-                        //end of Frontier changes
+                        // End Frontier
                     }
                     else
                     {
                         if (solution.Volume > containerSolution.AvailableVolume)
                             continue;
 
-                        //Frontier: checking for success before destroying contents
+                        // Frontier: checking for success before destroying contents
                         if (_solutionContainersSystem.TryAddSolution(containerSoln.Value, solution))
                         {
                             _destructible.DestroyEntity(item);
                         }
-                        //end of Frontier changes
+                        // End Frontier
                     }
 
-                    //Frontier: moved into the if/else above, to check for success before removing anything
+                    // Frontier: moved into the if/else above, to check for success before removing anything
                     //_solutionContainersSystem.TryAddSolution(containerSoln.Value, solution);
                 }
 
