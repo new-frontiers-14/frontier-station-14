@@ -27,6 +27,14 @@
   components:
   - type: AccessReader
     access: [["HeadOfPersonnel"]]
+    
+- type: entity
+  parent: [ SuitStorageWallmount, StorageFillEVASuitCC ]
+  id: SuitStorageWallmountEVACC
+  suffix: EVA, Central Command
+  components:
+  - type: AccessReader
+    access: [["CentralCommand"]]
 
 - type: entity
   parent: [ SuitStorageWallmount, StorageFillEVASuitStc ]
