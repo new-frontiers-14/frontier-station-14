@@ -2028,13 +2028,17 @@
 - type: entity
   categories: [ HideSpawnMenu ]
   parent: BaseMail
-  id: MailLizardWallet
-  suffix: lizard wallet
+  id: MailLizardGear
+  suffix: random lizard gear
   components:
   - type: Mail
     contents:
       - id: ClothingWalletLeatherLizard
-        orGroup: Clothes
+        prob: 0.5
+        orGroup: Lizard
+      - id: NFWehReinforcedClipboard
+        prob: 0.5
+        orGroup: Lizard
 
 # TODO: make this more interesting
 - type: entity
