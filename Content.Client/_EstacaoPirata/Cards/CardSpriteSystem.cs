@@ -7,8 +7,10 @@ namespace Content.Client._EstacaoPirata.Cards;
 /// <summary>
 /// This handles...
 /// </summary>
-public sealed class CardSpriteSystem : EntitySystem
+public sealed partial class CardSpriteSystem : EntitySystem
 {
+    [Dependency] private SpriteSystem _sprite = default!; //Frontier
+
     /// <inheritdoc/>
     public override void Initialize() { }
 
@@ -32,12 +34,12 @@ public sealed class CardSpriteSystem : EntitySystem
         //inserts Missing Layers
         if (sprite.AllLayers.Count() < layerCount)
             for (var i = sprite.AllLayers.Count(); i < layerCount; i++)
-                sprite.AddBlankLayer(i);
+                _sprite.AddBlankLayer((uid.Owner, uid.Comp1), i); //Frontier: use SpriteSystem
 
         //Removes extra layers
         else if (sprite.AllLayers.Count() > layerCount)
             for (var i = sprite.AllLayers.Count() - 1; i >= layerCount; i--)
-                sprite.RemoveLayer(i);
+                _sprite.RemoveLayer((uid.Owner, uid.Comp1), i); //Frontier: use SpriteSystem
 
         return true;
     }
@@ -64,9 +66,11 @@ public sealed class CardSpriteSystem : EntitySystem
         foreach (var obj in layers)
         {
             var (cardIndex, layer) = obj;
-            sprite.LayerSetVisible(j, true);
-            sprite.LayerSetTexture(j, layer.Texture);
-            sprite.LayerSetState(j, layer.RsiState.Name);
+            //Frontier: use SpriteSystem
+            _sprite.LayerSetVisible((uid.Owner, uid.Comp1), j, true);
+            _sprite.LayerSetTexture((uid.Owner, uid.Comp1), j, layer.Texture);
+            _sprite.LayerSetRsiState((uid.Owner, uid.Comp1), j, layer.RsiState.Name);
+            //End Frontier
             layerFunc.Invoke((uid, sprite), cardIndex, j);
             j++;
         }

@@ -335,7 +335,7 @@ public sealed partial class ClientClothingSystem : ClothingSystem
             {
                 var speciesLayer = $"{layerData.State}-{inventory.SpeciesId}";
                 if (layer.RSI.TryGetState(speciesLayer, out _))
-                    layer.State = speciesLayer;
+                    _sprite.LayerSetRsiState(layer, speciesLayer);
             }
             // End Frontier: species-specific layering
 

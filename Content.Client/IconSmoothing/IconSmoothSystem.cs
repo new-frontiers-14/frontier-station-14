@@ -368,7 +368,7 @@ namespace Content.Client.IconSmoothing
         {
             if (gridEntity == null)
             {
-                sprite.Comp.LayerSetState(0, $"{smooth.StateBase}0");
+                _sprite.LayerSetRsiState(sprite.AsNullable(), 0, $"{smooth.StateBase}0");
                 return;
             }
 
@@ -400,7 +400,7 @@ namespace Content.Client.IconSmoothing
                     value = 4;
             }
 
-            sprite.Comp.LayerSetState(0, $"{smooth.StateBase}{value}");
+            _sprite.LayerSetRsiState(sprite.AsNullable(), 0, $"{smooth.StateBase}{value}");
         }
 
         // Check if a particular window/wall allows smoothing on a given edge

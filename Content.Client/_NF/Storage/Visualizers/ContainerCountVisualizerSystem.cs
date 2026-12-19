@@ -3,8 +3,10 @@ using Robust.Client.GameObjects;
 
 namespace Content.Client._NF.Storage.Visualizers;
 
-public sealed class ContainerCountVisualizerSystem : VisualizerSystem<ContainerCountVisualizerComponent>
+public sealed partial class ContainerCountVisualizerSystem : VisualizerSystem<ContainerCountVisualizerComponent>
 {
+    [Dependency] private SpriteSystem _sprite = default!;
+
     protected override void OnAppearanceChange(EntityUid uid, ContainerCountVisualizerComponent component, ref AppearanceChangeEvent args)
     {
         if (args.Sprite == null)
@@ -17,6 +19,6 @@ public sealed class ContainerCountVisualizerSystem : VisualizerSystem<ContainerC
             return;
 
         var state = $"{component.FillBaseName}-{level}";
-        args.Sprite.LayerSetState(StorageFillLayers.Fill, state);
+        _sprite.LayerSetRsiState((uid, args.Sprite), StorageFillLayers.Fill, state);
     }
 }
