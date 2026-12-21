@@ -305,7 +305,7 @@ public sealed partial class ThrusterSystem : EntitySystem
         ent.Comp.NextFire = _timing.CurTime + ent.Comp.FireCooldown;
         // Frontier: upgradeable parts
         if (TryComp<MachineComponent>(ent, out var machineComp))
-            _construction.RefreshParts(ent, machineComp);
+            _construction.RefreshParts((ent, machineComp));
         // End Frontier: upgradeable parts
     }
 
