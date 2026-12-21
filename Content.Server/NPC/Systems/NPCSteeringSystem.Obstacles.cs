@@ -119,20 +119,18 @@ public sealed partial class NPCSteeringSystem
                         return SteeringObstacleStatus.Continuing;
                     }
 
-                    if (door.BumpOpen)
-                    {
-                        obstacleEnts.RemoveAt(i);
-                        continue;
-                    }
+                    if (door.State is not (DoorState.Closed or DoorState.Denying) ||
+                        (component.Flags & PathFlags.Smashing) == 0x0)
+                        return SteeringObstacleStatus.Failed;
 
-                    return SteeringObstacleStatus.Failed;
+                    i++;
                 }
                 if (obstacleEnts.Count == 0)
                     return SteeringObstacleStatus.Completed;
             }
             // End Frontier
             // Try climbing obstacles
-            else if ((component.Flags & PathFlags.Climbing) != 0x0 && isClimbable)
+            if (!isDoor && (component.Flags & PathFlags.Climbing) != 0x0 && isClimbable)
             {
                 if (TryComp<ClimbingComponent>(uid, out var climbing))
                 {
