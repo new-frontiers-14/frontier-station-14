@@ -77,55 +77,60 @@ public sealed partial class NPCSteeringSystem
 
             GetObstacleEntities(poly, mask, layer, obstacleEnts);
             var isDoor = (poly.Data.Flags & PathfindingBreadcrumbFlag.Door) != 0x0;
-            var isAccessRequired = (poly.Data.Flags & PathfindingBreadcrumbFlag.Access) != 0x0;
             var isClimbable = (poly.Data.Flags & PathfindingBreadcrumbFlag.Climb) != 0x0;
 
-            // Just walk into it stupid
-            if (isDoor && !isAccessRequired)
+            // Start Frontier -- Door handling
+            if (isDoor)
             {
                 var doorQuery = GetEntityQuery<DoorComponent>();
-
-                // ... At least if it's not a bump open.
-                foreach (var ent in obstacleEnts)
+                for (var i = 0; i < obstacleEnts.Count;)
                 {
+                    var ent = obstacleEnts[i];
                     if (!doorQuery.TryGetComponent(ent, out var door))
+                    {
+                        i++;
                         continue;
-
-                    if (!door.BumpOpen && (component.Flags & PathFlags.Interact) != 0x0)
-                    {
-                        if (door.State != DoorState.Opening)
-                        {
-                            _interaction.InteractionActivate(uid, ent);
-                            return SteeringObstacleStatus.Continuing;
-                        }
                     }
-                }
 
-                // If we get to here then didn't succeed for reasons.
-            }
-
-            if ((component.Flags & PathFlags.Prying) != 0x0 && isDoor)
-            {
-                var doorQuery = GetEntityQuery<DoorComponent>();
-
-                // Get the relevant obstacle
-                foreach (var ent in obstacleEnts)
-                {
-                    if (doorQuery.TryGetComponent(ent, out var door) && door.State != DoorState.Open)
+                    if (door.State == DoorState.Open)
                     {
-                        // TODO: Use the verb.
+                        obstacleEnts.RemoveAt(i);
+                        continue;
+                    }
 
-                        if (door.State != DoorState.Opening)
-                            _pryingSystem.TryPry(ent, uid, out id, uid);
+                    if (door.State is DoorState.Opening or DoorState.Closing or DoorState.Denying or DoorState.Emagging)
+                        return SteeringObstacleStatus.Continuing;
 
+                    if (door.State == DoorState.Welded)
+                        return SteeringObstacleStatus.Failed;
+
+                    if ((component.Flags & PathFlags.Interact) != 0x0 &&
+                        door.ClickOpen &&
+                        _doorSystem.TryOpen(ent, door, uid, predicted: true))
+                    {
+                        return SteeringObstacleStatus.Continuing;
+                    }
+
+                    if ((component.Flags & PathFlags.Prying) != 0x0 &&
+                        _pryingSystem.TryPry(ent, uid, out id, uid) &&
+                        id != null)
+                    {
                         component.DoAfterId = id;
                         return SteeringObstacleStatus.Continuing;
                     }
-                }
 
+                    if (door.BumpOpen)
+                    {
+                        obstacleEnts.RemoveAt(i);
+                        continue;
+                    }
+
+                    return SteeringObstacleStatus.Failed;
+                }
                 if (obstacleEnts.Count == 0)
                     return SteeringObstacleStatus.Completed;
             }
+            // End Frontier
             // Try climbing obstacles
             else if ((component.Flags & PathFlags.Climbing) != 0x0 && isClimbable)
             {
@@ -172,12 +177,16 @@ public sealed partial class NPCSteeringSystem
 
                     foreach (var ent in obstacleEnts)
                     {
-                        // TODO: Validate we can damage it
-                        if (destructibleQuery.HasComponent(ent))
-                        {
-                            attackResult = _melee.AttemptLightAttack(uid, uid, meleeWeapon, ent);
-                            break;
-                        }
+                        // Wizden #38056
+                        if (!destructibleQuery.HasComponent(ent) ||
+                            !_interaction.InRangeUnobstructed(uid, ent, meleeWeapon.Range))
+                            continue;
+
+                        if (!_melee.AttemptLightAttack(uid, uid, meleeWeapon, ent))
+                            continue;
+
+                        attackResult = true;
+                        break;
                     }
 
                     _combat.SetInCombatMode(uid, false, combatMode);

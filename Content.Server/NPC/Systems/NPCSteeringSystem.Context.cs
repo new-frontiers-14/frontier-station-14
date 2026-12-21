@@ -230,6 +230,7 @@ public sealed partial class NPCSteeringSystem
                     // We're still coming to a stop so wait for the do_after.
                     if (body.LinearVelocity.LengthSquared() > 0.01f)
                     {
+                        moveMultiplier = 0f; // Frontier -- Suppress steering.
                         return true;
                     }
 
@@ -248,6 +249,7 @@ public sealed partial class NPCSteeringSystem
                         steering.Status = SteeringStatus.NoPath;
                         return false;
                     case SteeringObstacleStatus.Continuing:
+                        moveMultiplier = 0f; // Frontier -- Suppress steering while the interaction continues.
                         CheckPath(uid, steering, xform, needsPath, targetDistance);
                         return true;
                     default:

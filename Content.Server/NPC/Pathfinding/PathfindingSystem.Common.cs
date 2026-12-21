@@ -72,7 +72,7 @@ public sealed partial class PathfindingSystem
             }
             else if ((request.Flags & PathFlags.Smashing) != 0x0 && end.Data.Damage > 0f)
             {
-                modifier += 10f + end.Data.Damage / 100f;
+                modifier += 10f + end.Data.Damage / 10f;
             }
             else if (isClimb && (request.Flags & PathFlags.Climbing) != 0x0)
             {
