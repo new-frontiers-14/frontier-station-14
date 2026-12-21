@@ -142,7 +142,7 @@ public sealed partial class SpeciesPrototype : IPrototype
     public float MaxSize { get; private set; } = 1.2f;
 
     /// <summary>
-    ///     Frontier: The species' upper bound for scaling.
+    ///     Frontier: The species' lower bound for scaling.
     /// </summary>
     [DataField]
     public float MinSize { get; private set; } = 0.8f;
