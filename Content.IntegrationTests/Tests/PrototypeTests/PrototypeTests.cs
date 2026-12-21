@@ -17,10 +17,13 @@ public sealed class PrototypeTests
     [Test]
     public async Task TestAllServerPrototypesAreSerializable()
     {
+        // Frontier : adapted from #44364 because we don't have upstream #43182 and #43207 merged yet
         await using var pair = await PoolManager.GetServerClient();
-        var context = new PrototypeSaveTest.TestEntityUidContext();
+        var ser = pair.Server.ResolveDependency<ISerializationManager>();
+        var context = new PrototypeSaveTest.TestEntityUidContext(ser);
         await SaveThenValidatePrototype(pair.Server, "server", context);
         await pair.CleanReturnAsync();
+        // End Frontier
     }
 
     /// <summary>
@@ -30,10 +33,13 @@ public sealed class PrototypeTests
     [Test]
     public async Task TestAllClientPrototypesAreSerializable()
     {
+        // Frontier : adapted from #44364 because we don't have upstream #43182 and #43207 merged yet
         await using var pair = await PoolManager.GetServerClient();
-        var context = new PrototypeSaveTest.TestEntityUidContext();
+        var ser = pair.Server.ResolveDependency<ISerializationManager>();
+        var context = new PrototypeSaveTest.TestEntityUidContext(ser);
         await SaveThenValidatePrototype(pair.Client, "client", context);
         await pair.CleanReturnAsync();
+        // End Frontier
     }
 
     public async Task SaveThenValidatePrototype(RobustIntegrationTest.IntegrationInstance instance, string instanceId,
@@ -69,10 +75,13 @@ public sealed class PrototypeTests
     [Test]
     public async Task ServerPrototypeSaveLoadSaveTest()
     {
+        // Frontier : adapted from #44364 because we don't have upstream #43182 and #43207 merged yet
         await using var pair = await PoolManager.GetServerClient();
-        var context = new PrototypeSaveTest.TestEntityUidContext();
+        var ser = pair.Server.ResolveDependency<ISerializationManager>();
+        var context = new PrototypeSaveTest.TestEntityUidContext(ser);
         await SaveLoadSavePrototype(pair.Server, context);
         await pair.CleanReturnAsync();
+        // End Frontier
     }
 
     /// <summary>
@@ -81,10 +90,13 @@ public sealed class PrototypeTests
     [Test]
     public async Task ClientPrototypeSaveLoadSaveTest()
     {
+        // Frontier : adapted from #44364 because we don't have upstream #43182 and #43207 merged yet
         await using var pair = await PoolManager.GetServerClient();
-        var context = new PrototypeSaveTest.TestEntityUidContext();
+        var ser = pair.Server.ResolveDependency<ISerializationManager>();
+        var context = new PrototypeSaveTest.TestEntityUidContext(ser);
         await SaveLoadSavePrototype(pair.Client, context);
         await pair.CleanReturnAsync();
+        // End Frontier
     }
 
     private async Task SaveLoadSavePrototype(
