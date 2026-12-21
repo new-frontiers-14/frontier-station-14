@@ -30,7 +30,7 @@ public sealed partial class ProduceMaterialExtractorSystem : EntitySystem
         if (args.Handled)
             return;
 
-        if (!this.IsPowered(ent, EntityManager))
+        if (!args.CanReach || !this.IsPowered(ent, EntityManager)) // Frontier: check args.CanReach
             return;
 
         bool success = false;
