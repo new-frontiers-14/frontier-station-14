@@ -74,7 +74,6 @@ public sealed partial class InjectorSystem : SharedInjectorSystem
 
     private void OnInjectDoAfter(Entity<InjectorComponent> entity, ref InjectorDoAfterEvent args)
     {
-
         if (args.Cancelled || args.Handled || args.Args.Target == null)
             return;
 
