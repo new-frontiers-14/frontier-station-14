@@ -52,8 +52,8 @@ public abstract partial class SharedRootableSystem : EntitySystem
         SubscribeLocalEvent<RootableComponent, MobStateChangedEvent>(OnMobStateChanged);
         SubscribeLocalEvent<RootableComponent, IsWeightlessEvent>(OnIsWeightless);
         SubscribeLocalEvent<RootableComponent, SlipAttemptEvent>(OnSlipAttempt);
-        SubscribeLocalEvent<RootableComponent, BuckledEvent>(OnBuckled); // can't be rooted while buckled/knocked
-        SubscribeLocalEvent<RootableComponent, KnockedDownEvent>(OnKnockedDown); // can't be rooted while buckled/knocked
+        SubscribeLocalEvent<RootableComponent, BuckledEvent>(OnBuckled); // Frontier: can't be rooted while buckled/knocked
+        SubscribeLocalEvent<RootableComponent, KnockedDownEvent>(OnKnockedDown); // Frontier: can't be rooted while buckled/knocked
         SubscribeLocalEvent<RootableComponent, RefreshMovementSpeedModifiersEvent>(OnRefreshMovementSpeed);
         SubscribeLocalEvent<RootableComponent, CloningEvent>(OnCloning);
     }
