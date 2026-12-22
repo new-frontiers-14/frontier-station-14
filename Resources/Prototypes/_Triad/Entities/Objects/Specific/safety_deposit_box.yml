@@ -32,7 +32,7 @@
     size: Small
   - type: SafetyDepositBox
     cost: 115000
-    # Frontier: Added multiple blacklisted Item categories, contraband severities, and reagents on deposit.
+    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
     blockedDepositSeverities: &boxDepositSeverities
     - Class2
     - Class3Syndicate
@@ -87,6 +87,7 @@
     size: Normal
   - type: SafetyDepositBox
     cost: 155000
+    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
     blockedDepositSeverities: *boxDepositSeverities
     blockedDepositReagents: *boxDepositReagents
     depositBlacklist: *boxDepositBlacklist
@@ -109,6 +110,7 @@
     size: Large
   - type: SafetyDepositBox
     cost: 230000
+    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
     blockedDepositSeverities: *boxDepositSeverities
     blockedDepositReagents: *boxDepositReagents
     depositBlacklist: *boxDepositBlacklist
@@ -131,6 +133,7 @@
     size: Ginormous
   - type: SafetyDepositBox
     cost: 340000
+    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
     blockedDepositSeverities: *boxDepositSeverities
     blockedDepositReagents: *boxDepositReagents
     depositBlacklist: *boxDepositBlacklist
@@ -143,12 +146,13 @@
   id: SafetyDepositConsole
   name: safety deposit box console
   description: "A console for purchasing and managing safety deposit boxes."
-  parent: BaseStructure
+  # Frontier: Use the same computer hardware base as bank ATMs.
+  parent: BaseComputer
   components:
   - type: Sprite
     netsync: false
     noRot: true
-    sprite: _WF/Structures/Machines/atm/depositatm.rsi # Need a new sprite for it from Wayfarer.
+    sprite: _WF/Structures/Machines/atm/depositatm.rsi # Need a new sprite for it
     layers:
     - map: ["computerLayerBody"]
       state: icon
@@ -164,11 +168,16 @@
       whitelist:
         tags:
         - SafetyDepositBox
+  - type: Computer
+    board: Null
   - type: ItemSlots
   - type: ContainerContainer
     containers:
+      board: !type:Container
       safety-deposit-console-boxSlot: !type:ContainerSlot
+  - type: ActivatableUIRequiresPower
   - type: ActivatableUI
+    singleUser: true
     key: enum.SafetyDepositConsoleUiKey.Key
   - type: InteractionOutline
   - type: UserInterface
@@ -177,3 +186,6 @@
         type: SafetyDepositConsoleBoundUserInterface
   - type: Anchorable
   - type: Pullable
+  # Frontier: Bind mapped deposit consoles to their station and disable tool use.
+  - type: BindToStation
+  - type: DisableToolUse
