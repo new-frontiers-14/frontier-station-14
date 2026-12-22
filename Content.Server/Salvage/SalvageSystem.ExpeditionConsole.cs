@@ -10,7 +10,6 @@ using Content.Shared.Mobs.Components; // Frontier
 using Content.Shared.NPC.Components; // Frontier
 using Content.Shared.NPC; // Frontier
 using Content.Shared.Popups; // Frontier
-using Content.Shared.Station.Components; // Frontier
 using Content.Shared._NF.CCVar; // Frontier
 using Robust.Shared.Map.Components; // Frontier
 using Robust.Shared.Physics.Components; // Frontier
@@ -23,8 +22,8 @@ public sealed partial class SalvageSystem
     public static readonly EntProtoId CoordinatesDisk = "CoordinatesDisk";
     public static readonly ProtoId<LocalizedDatasetPrototype> PlanetNames = "NamesBorer";
 
-    [Dependency] private readonly SharedPopupSystem _popupSystem = default!; // Frontier
-    [Dependency] private readonly SalvageSystem _salvage = default!; // Frontier
+    [Dependency] private SharedPopupSystem _popupSystem = default!; // Frontier
+    [Dependency] private SalvageSystem _salvage = default!; // Frontier
 
     private const float ShuttleFTLMassThreshold = 50f; // Frontier
     private const float ShuttleFTLRange = 150f; // Frontier
@@ -64,18 +63,19 @@ public sealed partial class SalvageSystem
         #region Frontier FTL changes
         // until FTL changes for us in some way.
 
+
+        if (Transform(uid).GridUid is not { Valid: true } ourGrid
+            || !TryComp<MapGridComponent>(ourGrid, out var gridComp))
+        {
+            PlayDenySound((uid, component));
+            _popupSystem.PopupEntity(Loc.GetString("shuttle-ftl-invalid"), uid, PopupType.MediumCaution);
+            UpdateConsoles((station.Value, data));
+            return;
+        }
+
         // Run a proximity check (unless using a debug console)
         if (_salvage.ProximityCheck && !component.Debug)
         {
-            if (!TryComp<StationDataComponent>(station, out var stationData)
-                || _station.GetLargestGrid((station.Value, stationData)) is not { Valid: true } ourGrid
-                || !TryComp<MapGridComponent>(ourGrid, out var gridComp))
-            {
-                PlayDenySound((uid, component));
-                _popupSystem.PopupEntity(Loc.GetString("shuttle-ftl-invalid"), uid, PopupType.MediumCaution);
-                UpdateConsoles((station.Value, data));
-                return;
-            }
 
             if (HasComp<FTLComponent>(ourGrid))
             {
@@ -89,7 +89,7 @@ public sealed partial class SalvageSystem
             var bounds = _transform.GetWorldMatrix(ourGrid).TransformBox(gridComp.LocalAABB).Enlarged(ShuttleFTLRange);
             var bodyQuery = GetEntityQuery<PhysicsComponent>();
             var otherGrids = new List<Entity<MapGridComponent>>();
-            _mapManager.FindGridsIntersecting(xform.MapID, bounds, ref otherGrids);
+            _mapSystem.FindGridsIntersecting(xform.MapID, bounds, ref otherGrids);
             foreach (var otherGrid in otherGrids)
             {
                 if (ourGrid == otherGrid.Owner ||
@@ -105,7 +105,7 @@ public sealed partial class SalvageSystem
                 return;
             }
         }
-        SpawnMission(missionparams, station.Value, null);
+        SpawnMission(missionparams, station.Value, ourGrid, null);
         #endregion Frontier FTL changes
         // End Frontier
 
@@ -234,9 +234,7 @@ public sealed partial class SalvageSystem
         }
 
         // Frontier: if we have a lingering FTL component, we cannot start a new mission
-        if (!TryComp<StationDataComponent>(station, out var stationData) ||
-                _station.GetLargestGrid((station.Value, stationData)) is not { Valid: true } grid ||
-                HasComp<FTLComponent>(grid))
+        if (HasComp<FTLComponent>(Transform(component.Owner).GridUid))
         {
             state.Cooldown = true; //Hack: disable buttons
         }

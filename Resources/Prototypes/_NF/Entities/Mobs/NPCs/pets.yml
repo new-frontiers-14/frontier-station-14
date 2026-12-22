@@ -37,14 +37,21 @@
   - type: IntrinsicRadioTransmitter
     channels:
     - Service
+    - Common
   - type: ActiveRadio
     channels:
     - Service
+    - Common
   - type: NpcFactionMember
     factions:
       - Cat
       - PetsNT
   - type: ShowJobIcons
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-clippy
+    stampedColor: "#1c1c1c"
+    stampState: "paper_stamp-cat"
+    stampLargeIcon: "/Textures/_NF/Interface/Stamps/clippy_stamp.png"
 
 - type: entity
   id: MobCatClarpy
@@ -104,6 +111,11 @@
       pitch: 0.7
   - type: AutoPirate
     applyFaction: false
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-clarpy
+    stampedColor: "#1c1c1c"
+    stampState: "paper_stamp-cat"
+    stampLargeIcon: "/Textures/_NF/Interface/Stamps/clarpy_stamp.png"
 
 - type: entity
   id: MobCatCappy
@@ -142,9 +154,11 @@
   - type: IntrinsicRadioTransmitter
     channels:
     - Nfsd
+    - Common
   - type: ActiveRadio
     channels:
     - Nfsd
+    - Common
   - type: MeleeWeapon
     damage:
       types:
@@ -166,9 +180,12 @@
   - type: InteractionPopup
     interactSuccessSound:
       path: /Audio/_NF/Animals/nfsdcat_meow.ogg
-  - type: PirateBountyItem
-    id: Cappy
   - type: SouthernAccent
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-cappy
+    stampedColor: "#1c1c1c"
+    stampState: "paper_stamp-cat"
+    stampLargeIcon: "/Textures/_NF/Interface/Stamps/cappy_stamp.png"
 
 - type: entity
   id: MobCatElCapo
@@ -216,6 +233,11 @@
     states:
       Alive:
         Base: slimecat
+  - type: Tag
+    tags:
+    - CannotSuicide
+    - DoorBumpOpener
+    - VimPilot
   - type: Temperature
     heatDamageThreshold: 423
     coldDamageThreshold: -40
@@ -239,9 +261,11 @@
   - type: IntrinsicRadioTransmitter
     channels:
     - Engineering
+    - Common
   - type: ActiveRadio
     channels:
     - Engineering
+    - Common
   - type: NpcFactionMember
     factions:
       - Cat
@@ -266,6 +290,11 @@
     - Pop
   - type: TypingIndicator
     proto: slime
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-curie
+    stampedColor: "#1c1c1c"
+    stampState: "paper_stamp-cat"
+    stampLargeIcon: "/Textures/_NF/Interface/Stamps/curie_stamp.png"
 
 - type: entity
   id: MobCatCaddy
@@ -291,6 +320,9 @@
     mindRoles: [ MindRoleGhostRoleNeutral ]
   - type: Loadout
     prototypes: [ MobCaddyGear ]
+  - type: ReplacementAccent
+    accent: medCat
+  - type: FrenchAccent
   - type: RandomMetadata
     nameSegments: null
   - type: AutoImplant
@@ -304,14 +336,21 @@
   - type: IntrinsicRadioTransmitter
     channels:
     - Medical
+    - Common
   - type: ActiveRadio
     channels:
     - Medical
+    - Common
   - type: NpcFactionMember
     factions:
       - Cat
       - PetsNT
   - type: ShowJobIcons
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-caddy
+    stampedColor: "#1c1c1c"
+    stampState: "paper_stamp-cat"
+    stampLargeIcon: "/Textures/_NF/Interface/Stamps/caddy_stamp.png"
 
 - type: entity
   id: MobCatClugg
@@ -339,11 +378,17 @@
   - type: NpcFactionMember
     factions:
     - Cat # Needs to be neutral to dinosaurs.
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-clugg
+    stampedColor: "#1c1c1c"
+    stampState: "paper_stamp-cat"
+    stampLargeIcon: "/Textures/_NF/Interface/Stamps/clugg_stamp.png"
   - type: NFSalvageMobRestrictions
     despawnIfOffLinkedGrid: false
     addComponentsOnDeath: []
     removeComponentsOnDeath: []
-  - type: CavemanAccent
+    removeComponentsLeaveGrid:
+    - type: NFSalvageMobRestrictions
 
 - type: entity
   id: MobCatMistake
@@ -395,6 +440,33 @@
       types: {}
     damageRecovery:
       types: {}
+
+- type: entity
+  name: Pasha
+  parent: MobCat
+  id: MobCatSiamese
+  description: A precious and pampurred feline.
+  components:
+  - type: Sprite
+    sprite: _NF/Mobs/Pets/cat.rsi
+    layers:
+    - map: [ "enum.DamageStateVisualLayers.Base" ]
+      state: pasha
+  - type: NpcFactionMember
+    factions:
+    - PetsNT
+    - Cat
+  - type: HTN
+    rootTask:
+      task: SimpleHostileCompound
+  - type: Grammar
+    attributes:
+      proper: true
+      gender: female
+  - type: Tag
+    tags:
+    - CannotSuicide
+    - VimPilot
 
 - type: entity
   id: MobCatBloodCult
@@ -452,6 +524,11 @@
   - type: ActionGun
     action: ActionEldritchPush
     gunProto: EldritchPushGun
+  - type: Stamp
+    stampedName: stamp-component-stamped-name-cat
+    stampedColor: "#1c1c1c"
+    stampState: "paper_stamp-cat"
+    stampLargeIcon: "/Textures/_NF/Interface/Stamps/cultcat_stamp.png"
 
 - type: entity
   id: EldritchPushGun
@@ -533,4 +610,68 @@
         kobold: YipYipColors
     - horns:
         horns_curled: YipYipHornColors
+  - type: CargoSellBlacklist
+  - type: AutoImplant
+    implants:
+    - MedicalTrackingImplant
+
+- type: entity
+  parent: MobMouse
+  id: MobMouse3
+  description: A cute multi-colored mousey support pet!
+  components:
+  - type: Sprite
+    drawdepth: SmallMobs
+    sprite: _NF/Mobs/Pets/mouse.rsi
+    layers:
+    - map: ["enum.DamageStateVisualLayers.Base", "movement"]
+      state: mouse-3
+  - type: SpriteMovement
+    movementLayers:
+      movement:
+        state: mouse-moving-3
+    noMovementLayers:
+      movement:
+        state: mouse-3
+  - type: Speech
+    speechSounds: Squeak
+    speechVerb: SmallMob
+    allowedEmotes: ['Squeak']
+  - type: Clothing
+    quickEquip: false
+    sprite: _NF/Mobs/Pets/mouse.rsi
+    equippedPrefix: 3
+    slots:
+    - HEAD
+  - type: DamageStateVisuals
+    states:
+      Alive:
+        Base: mouse-3
+      Critical:
+        Base: dead-3
+      Dead:
+        Base: splat-3
+  - type: Item
+    size: Tiny
+    heldPrefix: 3
+  - type: Hunger
+    thresholds:
+      Overfed: 100
+      Okay: 50
+      Peckish: 25
+      Starving: 10
+      Dead: 0
+    baseDecayRate: 0.00925925925926
+  - type: Thirst
+    startingThirst: 150
+    thresholds:
+      OverHydrated: 200
+      Okay: 150
+      Thirsty: 100
+      Parched: 50
+      Dead: 0
+    baseDecayRate: 0.04
+  - type: NpcFactionMember
+    factions:
+    - PetsNT
   - type: CargoSellBlacklist

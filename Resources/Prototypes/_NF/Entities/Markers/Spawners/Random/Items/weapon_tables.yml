@@ -56,7 +56,6 @@
       - id: ReinforcedShiv
       - id: UraniumShiv
       - id: BaseBallBat
-      - id: CavemanClub
       - id: KitchenKnife
       - id: Chainsaw
       - id: FlashlightSeclite
@@ -85,7 +84,8 @@
       - id: ClothingHandsKnuckleDustersQM
       - id: ButchCleaver
       - id: EldritchBlade
-      - id: Katana
+      - id: ClothingBeltKatanaSheathFilled
+      - id: Wakizashi
       - id: Machete
     - !type:NestedSelector
       weight: 0.05
@@ -213,11 +213,13 @@
       - id: WeaponCaseShortRevolverPirate
       - id: WeaponCaseLongC20r
       - id: WeaponCaseLongJackdaw
+      - id: WeaponCaseLongEstoc
       - id: WeaponCaseLongGestioExpedition
       - id: WeaponCaseLongWeaponRifleNovaliteC1Expedition
       - id: WeaponCaseLongSVSExpedition
       - id: WeaponCaseLongKammererExpedition
       - id: WeaponCaseShortLaserGunExpedition
+      - id: WeaponCaseLongLaserRepeaterExpedition
     - !type:NestedSelector
       weight: 0.05
       tableId: TableDungeonLootWeaponsRangedTier3
@@ -253,6 +255,7 @@
       children:
       - id: WeaponCaseLongSm
       - id: WeaponCaseLongVulcanExpedition
+      - id: WeaponCaseLongRomulanExpedition
       - id: WeaponCaseLongBulldog
       - id: WeaponCaseLongEnforcerExpedition
       - id: WeaponCaseShortAntiqueLaserExpedition
@@ -260,6 +263,7 @@
       - id: WeaponCaseLongLaserCarbineExpedition
       - id: WeaponCaseLongXrayCannonExpedition
       - id: WeaponCaseLongTemperatureGunExpedition
+      - id: WeaponCaseLongEnergyShotgunExpedition
     - !type:NestedSelector
       weight: 0.05
       tableId: TableDungeonLootWeaponsRangedTier5
@@ -389,6 +393,7 @@
   table: !type:GroupSelector
     children:
     - id: WeaponCaseShortAmmoBoxLethal45
+    - id: WeaponCaseShortAmmoBoxBigLethal45
     - !type:GroupSelector
       children:
       - id: WeaponCaseShortAmmoBoxLethal20
@@ -404,10 +409,12 @@
     - !type:GroupSelector
       children:
       - id: WeaponCaseShortAmmoBoxLethal35
+      - id: WeaponCaseShortAmmoBoxBigLethal35
     - !type:GroupSelector
       children:
       - id: WeaponCaseShortAmmoBoxLethalShotgun
       - id: WeaponCaseShortAmmoBoxSlugShotgun
+      - id: WeaponCaseShortAmmoBoxBigLethalShotgun
 
 # region ammo rubber
 - type: entityTable
@@ -450,16 +457,16 @@
     - id: WeaponCaseShortAmmoBoxUranium45
 
 # region ammo practice
-- type: entityTable
-  id: TableDungeonLootWeaponsAmmunitionPractice
-  table: !type:GroupSelector
-    children:
-    - id: WeaponCaseShortAmmoBoxPractice20
-    - id: WeaponCaseShortAmmoBoxPractice30
-    - id: WeaponCaseShortAmmoBoxPractice35
-    - id: WeaponCaseShortAmmoBoxPractice25
-    - id: WeaponCaseShortAmmoBoxPracticeShotgun
-    - id: WeaponCaseShortAmmoBoxPractice45
+# - type: entityTable
+#   id: TableDungeonLootWeaponsAmmunitionPractice
+#   table: !type:GroupSelector
+#     children:
+#     - id: WeaponCaseShortAmmoBoxPractice20
+#     - id: WeaponCaseShortAmmoBoxPractice30
+#     - id: WeaponCaseShortAmmoBoxPractice35
+#     - id: WeaponCaseShortAmmoBoxPractice25
+#     - id: WeaponCaseShortAmmoBoxPracticeShotgun
+#     - id: WeaponCaseShortAmmoBoxPractice45
 
 # region combined
 - type: entityTable
