@@ -378,6 +378,7 @@ namespace Content.Server.Database
         Task ClearSafetyDepositBoxItems(Guid boxId, int roundId, CancellationToken cancel = default);
         Task<int> DeleteStaleSafetyDepositBoxes(int daysStale, CancellationToken cancel = default);
         Task DeleteSafetyDepositBox(Guid boxId, CancellationToken cancel = default);
+        Task<bool> DeleteSafetyDepositBoxItem(Guid boxId, int itemId, CancellationToken cancel = default);
 
         #endregion
     }
@@ -1155,6 +1156,15 @@ namespace Content.Server.Database
         {
             DbWriteOpsMetric.Inc();
             return RunDbCommand(() => _db.DeleteSafetyDepositBox(boxId, cancel));
+        }
+
+        public Task<bool> DeleteSafetyDepositBoxItem(
+            Guid boxId,
+            int itemId,
+            CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.DeleteSafetyDepositBoxItem(boxId, itemId, cancel));
         }
 
         #endregion

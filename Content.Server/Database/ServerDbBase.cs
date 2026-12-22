@@ -1929,7 +1929,7 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
             Guid ownerUserId,
             int characterIndex,
             string ownerName,
-            string boxSize,
+            EntProtoId protoId,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
@@ -1940,7 +1940,7 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
                 OwnerUserId = ownerUserId,
                 CharacterIndex = characterIndex,
                 OwnerName = ownerName,
-                BoxSize = boxSize,
+                BoxSize = protoId.Id,
                 PurchaseDate = DateTime.UtcNow
             };
 
@@ -1949,48 +1949,39 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
 
             return box;
         }
-
         public async Task<List<WayfarerSafetyDepositBox>> GetPlayerSafetyDepositBoxes(
             Guid ownerUserId,
             int characterIndex,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
-
             return await db.DbContext.WayfarerSafetyDepositBox
                 .Include(b => b.Items)
                 .Where(b => b.OwnerUserId == ownerUserId && b.CharacterIndex == characterIndex)
                 .ToListAsync(cancel);
         }
-
         public async Task<WayfarerSafetyDepositBox?> GetSafetyDepositBox(
             Guid boxId,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
-
             return await db.DbContext.WayfarerSafetyDepositBox
                 .Include(b => b.Items)
                 .FirstOrDefaultAsync(b => b.BoxId == boxId, cancel);
         }
-
         public async Task DepositSafetyDepositBoxItems(
             Guid boxId,
             List<string> entityDataList,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
-
             var box = await db.DbContext.WayfarerSafetyDepositBox
                 .Include(b => b.Items)
                 .FirstOrDefaultAsync(b => b.BoxId == boxId, cancel);
-
             if (box == null)
                 return;
-
             // Clear existing items
             db.DbContext.WayfarerSafetyDepositBoxItem.RemoveRange(box.Items);
-
             // Add new items
             foreach (var entityData in entityDataList)
             {
@@ -2001,62 +1992,47 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
                     DepositDate = DateTime.UtcNow
                 });
             }
-
             // Clear LastWithdrawn since the box is now safely stored
             box.LastWithdrawn = null;
             box.LastWithdrawnRoundId = null;
-
             await db.DbContext.SaveChangesAsync(cancel);
         }
-
         public async Task UpdateSafetyDepositBoxNickname(
             Guid boxId,
             string? nickname,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
-
             var box = await db.DbContext.WayfarerSafetyDepositBox
                 .FirstOrDefaultAsync(b => b.BoxId == boxId, cancel);
-
             if (box == null)
                 return;
-
             box.Nickname = nickname;
             await db.DbContext.SaveChangesAsync(cancel);
         }
-
         public async Task ClearSafetyDepositBoxItems(
             Guid boxId,
             int roundId,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
-
             var box = await db.DbContext.WayfarerSafetyDepositBox
                 .Include(b => b.Items)
                 .FirstOrDefaultAsync(b => b.BoxId == boxId, cancel);
-
             if (box == null)
                 return;
-
             db.DbContext.WayfarerSafetyDepositBoxItem.RemoveRange(box.Items);
-
             // Set LastWithdrawn to indicate the box is now in the world
             box.LastWithdrawn = DateTime.UtcNow;
             box.LastWithdrawnRoundId = roundId;
-
             await db.DbContext.SaveChangesAsync(cancel);
         }
-
         public async Task<int> DeleteStaleSafetyDepositBoxes(
             int daysStale,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
-
             var cutoffDate = DateTime.UtcNow.AddDays(-daysStale);
-
             // Find boxes that have been withdrawn and have no items for longer than the cutoff period
             var staleBoxes = await db.DbContext.WayfarerSafetyDepositBox
                 .Include(b => b.Items)
@@ -2068,27 +2044,35 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
             var count = staleBoxes.Count;
             db.DbContext.WayfarerSafetyDepositBox.RemoveRange(staleBoxes);
             await db.DbContext.SaveChangesAsync(cancel);
-
             return count;
         }
-
         public async Task DeleteSafetyDepositBox(
             Guid boxId,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
-
             var box = await db.DbContext.WayfarerSafetyDepositBox
                 .Include(b => b.Items)
                 .FirstOrDefaultAsync(b => b.BoxId == boxId, cancel);
-
             if (box == null)
                 return;
-
             db.DbContext.WayfarerSafetyDepositBox.Remove(box);
             await db.DbContext.SaveChangesAsync(cancel);
         }
 
+        public async Task<bool> DeleteSafetyDepositBoxItem(
+            Guid boxId,
+            int itemId,
+            CancellationToken cancel = default)
+        {
+            await using var db = await GetDb(cancel);
+
+            var deleted = await db.DbContext.WayfarerSafetyDepositBoxItem
+                .Where(item => item.Id == itemId && item.Box.BoxId == boxId)
+                .ExecuteDeleteAsync(cancel);
+
+            return deleted == 1;
+        }
         #endregion
     }
 }

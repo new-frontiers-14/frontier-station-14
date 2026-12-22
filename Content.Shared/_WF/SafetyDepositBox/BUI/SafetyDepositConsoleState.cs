@@ -1,3 +1,4 @@
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._WF.SafetyDepositBox.BUI;
@@ -29,75 +30,62 @@ public sealed class SafetyDepositConsoleState : BoundUserInterfaceState
     public SafetyDepositBoxInfo? BoxInSlot;
 
     /// <summary>
-    /// Purchase cost for a trial box.
+    /// Available box types for purchase with their costs and prototype IDs.
     /// </summary>
-    public int TrialBoxCost;
-
-    /// <summary>
-    /// Purchase cost for a small box.
-    /// </summary>
-    public int SmallBoxCost;
-
-    /// <summary>
-    /// Purchase cost for a medium box.
-    /// </summary>
-    public int MediumBoxCost;
-
-    /// <summary>
-    /// Purchase cost for a large box.
-    /// </summary>
-    public int LargeBoxCost;
+    public List<BoxTypeInfo> AvailableBoxTypes = new();
 
     /// <summary>
     /// The current round ID, used to determine if boxes are lost.
     /// </summary>
     public int CurrentRoundId;
 
+    // Triad Start - Add bank balance for inspect-before-buy affordability comparison on right detail panel
+    /// <summary>
+    /// Player bank balance for affordability display.
+    /// </summary>
+    public int BankBalance;
+
     public SafetyDepositConsoleState(
         List<SafetyDepositBoxInfo> ownedBoxes,
         int insertedCash,
         bool hasBoxInSlot,
         SafetyDepositBoxInfo? boxInSlot,
-        int trialBoxCost,
-        int smallBoxCost,
-        int mediumBoxCost,
-        int largeBoxCost,
-        int currentRoundId)
+        List<BoxTypeInfo> availableBoxTypes,
+        int currentRoundId,
+        int bankBalance = 0)
     {
         OwnedBoxes = ownedBoxes;
         InsertedCash = insertedCash;
         HasBoxInSlot = hasBoxInSlot;
         BoxInSlot = boxInSlot;
-        TrialBoxCost = trialBoxCost;
-        SmallBoxCost = smallBoxCost;
-        MediumBoxCost = mediumBoxCost;
-        LargeBoxCost = largeBoxCost;
+        AvailableBoxTypes = availableBoxTypes;
         CurrentRoundId = currentRoundId;
+        BankBalance = bankBalance;
     }
+    // Triad End
 }
+
+/// <summary>
+/// Information about a box type available for purchase.
+/// </summary>
+[Serializable, NetSerializable]
+public record struct BoxTypeInfo(
+    string ProtoId,
+    string Name,
+    string Description,
+    int Cost
+);
 
 /// <summary>
 /// Information about a safety deposit box.
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class SafetyDepositBoxInfo
-{
-    public Guid BoxId;
-    public string OwnerName;
-    public bool IsDeposited;
-    public string? Nickname;
-    public string BoxSize;
-    public DateTime? LastWithdrawn;
-    public int? LastWithdrawnRoundId;
-
-    public SafetyDepositBoxInfo(Guid boxId, string ownerName, bool isDeposited, string? nickname = null, string boxSize = "Small", DateTime? lastWithdrawn = null, int? lastWithdrawnRoundId = null)
-    {
-        BoxId = boxId;
-        OwnerName = ownerName;
-        IsDeposited = isDeposited;
-        Nickname = nickname;
-        BoxSize = boxSize;
-        LastWithdrawn = lastWithdrawn;
-        LastWithdrawnRoundId = lastWithdrawnRoundId;
-    }
-}
+public record struct SafetyDepositBoxInfo(
+    Guid BoxId,
+    string OwnerName,
+    bool IsDeposited,
+    string? Nickname,
+    string ProtoId,
+    DateTime? LastWithdrawn,
+    int? LastWithdrawnRoundId
+);

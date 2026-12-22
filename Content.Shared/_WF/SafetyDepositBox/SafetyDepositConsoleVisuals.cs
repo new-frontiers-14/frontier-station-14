@@ -5,11 +5,11 @@ namespace Content.Shared._WF.SafetyDepositBox;
 [Serializable, NetSerializable]
 public enum SafetyDepositConsoleVisuals : byte
 {
-    Printing
+    Printing,
 }
 
 [Serializable, NetSerializable]
 public enum SafetyDepositConsoleVisualLayers : byte
 {
-    Printing
+    Printing,
 }

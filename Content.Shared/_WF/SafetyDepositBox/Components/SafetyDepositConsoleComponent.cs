@@ -1,6 +1,7 @@
 using Content.Shared.Containers.ItemSlots;
 using Robust.Shared.Audio;
 using Robust.Shared.GameStates;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared._WF.SafetyDepositBox.Components;
 
@@ -10,30 +11,6 @@ namespace Content.Shared._WF.SafetyDepositBox.Components;
 [RegisterComponent, NetworkedComponent]
 public sealed partial class SafetyDepositConsoleComponent : Component
 {
-    /// <summary>
-    /// Cost to purchase a trial safety deposit box.
-    /// </summary>
-    [DataField, ViewVariables(VVAccess.ReadWrite)]
-    public int TrialBoxCost = 10000;
-
-    /// <summary>
-    /// Cost to purchase a small safety deposit box.
-    /// </summary>
-    [DataField, ViewVariables(VVAccess.ReadWrite)]
-    public int SmallBoxCost = 2250000;
-
-    /// <summary>
-    /// Cost to purchase a medium safety deposit box.
-    /// </summary>
-    [DataField, ViewVariables(VVAccess.ReadWrite)]
-    public int MediumBoxCost = 3500000;
-
-    /// <summary>
-    /// Cost to purchase a large safety deposit box.
-    /// </summary>
-    [DataField, ViewVariables(VVAccess.ReadWrite)]
-    public int LargeBoxCost = 4250000;
-
     /// <summary>
     /// Slot for depositing/withdrawing boxes.
     /// </summary>

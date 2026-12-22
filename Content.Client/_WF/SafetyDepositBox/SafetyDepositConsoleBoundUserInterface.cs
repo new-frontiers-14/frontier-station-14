@@ -2,6 +2,7 @@ using Content.Client.UserInterface.Controls;
 using Content.Shared._WF.SafetyDepositBox.BUI;
 using Content.Shared._WF.SafetyDepositBox.Events;
 using Robust.Client.UserInterface;
+using Robust.Shared.Prototypes;
 
 namespace Content.Client._WF.SafetyDepositBox;
 
@@ -24,11 +25,12 @@ public sealed class SafetyDepositConsoleBoundUserInterface : BoundUserInterface
         _window.OnDepositPressed += OnDepositPressed;
         _window.OnWithdrawPressed += OnWithdrawPressed;
         _window.OnReclaimPressed += OnReclaimPressed;
+        _window.OnRemovePressed += OnRemovePressed;
     }
 
-    private void OnPurchasePressed(SafetyDepositBoxSize boxSize)
+    private void OnPurchasePressed(string boxProtoId)
     {
-        SendMessage(new SafetyDepositPurchaseMessage(boxSize));
+        SendMessage(new SafetyDepositPurchaseMessage(boxProtoId));
     }
 
     private void OnDepositPressed()
@@ -44,6 +46,12 @@ public sealed class SafetyDepositConsoleBoundUserInterface : BoundUserInterface
     private void OnReclaimPressed(Guid boxId)
     {
         SendMessage(new SafetyDepositReclaimMessage(boxId));
+    }
+
+    // Triad : add OnRemovePressed function to delete not needed boxes
+    private void OnRemovePressed(Guid boxId)
+    {
+        SendMessage(new SafetyDepositRemoveMessage(boxId));
     }
 
     protected override void UpdateState(BoundUserInterfaceState state)

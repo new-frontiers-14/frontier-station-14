@@ -1,5 +1,9 @@
+using Content.Shared.Chemistry.Reagent;
+using Content.Shared.Contraband;
 using Content.Shared.Storage;
+using Content.Shared.Whitelist;
 using Robust.Shared.GameStates;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._WF.SafetyDepositBox.Components;
@@ -35,10 +39,28 @@ public sealed partial class SafetyDepositBoxComponent : Component
     public string? OwnerName;
 
     /// <summary>
-    /// The prototype ID of this box (SafetyDepositBoxSmall, Medium, or Large).
+    /// I think you get the idea.
     /// </summary>
-    [DataField, ViewVariables(VVAccess.ReadWrite)]
-    public string? BoxPrototypeId;
+    [DataField(required:true), ViewVariables(VVAccess.ReadWrite)]
+    public int Cost;
+
+    /// <summary>
+    /// Items the console refuses to persist when this box is deposited.
+    /// </summary>
+    [DataField]
+    public EntityWhitelist? DepositBlacklist;
+
+    /// <summary>
+    /// Contraband severity prototypes that prevent the console from depositing this box.
+    /// </summary>
+    [DataField]
+    public HashSet<ProtoId<ContrabandSeverityPrototype>> BlockedDepositSeverities = new();
+
+    /// <summary>
+    /// Reagents that prevent the console from depositing this box.
+    /// </summary>
+    [DataField]
+    public HashSet<ProtoId<ReagentPrototype>> BlockedDepositReagents = new();
 }
 
 [Serializable, NetSerializable]

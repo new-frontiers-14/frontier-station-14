@@ -1,3 +1,4 @@
+using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization;
 
 namespace Content.Shared._WF.SafetyDepositBox.Events;
@@ -8,24 +9,12 @@ namespace Content.Shared._WF.SafetyDepositBox.Events;
 [Serializable, NetSerializable]
 public sealed class SafetyDepositPurchaseMessage : BoundUserInterfaceMessage
 {
-    public SafetyDepositBoxSize BoxSize;
+    public string BoxProtoId;
 
-    public SafetyDepositPurchaseMessage(SafetyDepositBoxSize boxSize)
+    public SafetyDepositPurchaseMessage(string boxProtoId)
     {
-        BoxSize = boxSize;
+        BoxProtoId = boxProtoId;
     }
-}
-
-/// <summary>
-/// Size options for safety deposit boxes.
-/// </summary>
-[Serializable, NetSerializable]
-public enum SafetyDepositBoxSize
-{
-    Trial,
-    Small,
-    Medium,
-    Large
 }
 
 /// <summary>
@@ -59,6 +48,21 @@ public sealed class SafetyDepositReclaimMessage : BoundUserInterfaceMessage
     public Guid BoxId;
 
     public SafetyDepositReclaimMessage(Guid boxId)
+    {
+        BoxId = boxId;
+    }
+}
+
+/// <summary>
+/// Message to remove/delete a safety deposit box permanently.
+/// Allowed only if box is deposited (in database) or lost (missing).
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class SafetyDepositRemoveMessage : BoundUserInterfaceMessage
+{
+    public Guid BoxId;
+
+    public SafetyDepositRemoveMessage(Guid boxId)
     {
         BoxId = boxId;
     }
