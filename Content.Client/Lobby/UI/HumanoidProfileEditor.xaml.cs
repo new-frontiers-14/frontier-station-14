@@ -36,6 +36,7 @@ using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
 using Direction = Robust.Shared.Maths.Direction;
 using Content.Shared._NF.CCVar; // Frontier
+using Content.Shared._NF.Item.PseudoItemWhitelist; // Frontier
 
 namespace Content.Client.Lobby.UI
 {
@@ -1661,6 +1662,27 @@ namespace Content.Client.Lobby.UI
 
             SizePicker.MinValue = speciesProto.MinSize;
             SizePicker.MaxValue = speciesProto.MaxSize;
+
+            if (_allowSizePicker)
+            {
+                var humanoidProto = _prototypeManager.Index<EntityPrototype>(speciesProto.Prototype);
+
+                if (humanoidProto.Components.TryGetComponent(_entManager.ComponentFactory, out PseudoItemWhitelistComponent? pseudoItemComp))
+                {
+                    SizePseudoItemMaxContainer.Visible = pseudoItemComp.MaxProfileScale < speciesProto.MaxSize;
+                    if (SizePseudoItemMaxContainer.Visible)
+                        SizePseudoItemMax.Text = pseudoItemComp.MaxProfileScale.ToString();
+
+                    SizePseudoItemMinContainer.Visible = pseudoItemComp.MinProfileScale > speciesProto.MinSize;
+                    if (SizePseudoItemMinContainer.Visible)
+                        SizePseudoItemMin.Text = pseudoItemComp.MinProfileScale.ToString();
+
+                    // would be silly to show a hint with no bounds displayed, now wouldn't it?
+                    SizePseudoItemContainer.Visible = SizePseudoItemMaxContainer.Visible || SizePseudoItemMinContainer.Visible;
+                }
+                else
+                    SizePseudoItemContainer.Visible = false;
+            }
 
             if (!float.IsNormal(size)
             || size < speciesProto.MinSize
