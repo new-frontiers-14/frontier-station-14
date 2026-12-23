@@ -298,7 +298,7 @@
     - NFMercenaryMagazineStatic
     - NFMercenaryStorageStatic
     - NfsdToolsStatic
-    - NfsdTargetsStatic
+    - NFTargetsStatic
     - NfsdBoardsStatic
     - NfsdReportingStatic
   - type: BlueprintReceiver
@@ -353,6 +353,7 @@
     - NFTopicalsStatic
     - NFMercenaryArchetypeStatic
     - NFMercenaryArchetypeMeleeStatic
+    - NFTargetsStatic
 
   - type: EmagLatheRecipes
     emagStaticPacks:
@@ -423,6 +424,7 @@
     - NFMercenaryMagazineStatic
     - NFMercenaryArchetypeStatic
     - NFMercenaryArchetypeMeleeStatic
+    - NFTargetsStatic
   - type: BlueprintReceiver
     whitelist:
       tags:
@@ -686,12 +688,12 @@
     - state: icon
       map: ["enum.LatheVisualLayers.IsRunning"]
     - state: pirate
-    - state: unlit
+    - state: unlit-p
       shader: unshaded
       map: ["enum.PowerDeviceVisualLayers.Powered"]
     - state: inserting
       map: ["enum.MaterialStorageVisualLayers.Inserting"]
-    - state: panel
+    - state: panel-p
       map: ["enum.WiresVisualLayers.MaintenancePanel"]
   - type: Machine
     board: PirateTechFabCircuitboardNF

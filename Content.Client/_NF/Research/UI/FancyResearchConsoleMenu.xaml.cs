@@ -25,9 +25,9 @@ public sealed partial class FancyResearchConsoleMenu : FancyWindow
     public Action<string>? OnTechnologyCardPressed;
     public Action? OnServerButtonPressed;
 
-    [Dependency] private readonly IEntityManager _entity = default!;
-    [Dependency] private readonly IPrototypeManager _prototype = default!;
-    [Dependency] private readonly IPlayerManager _player = default!;
+    [Dependency] private IEntityManager _entity = default!;
+    [Dependency] private IPrototypeManager _prototype = default!;
+    [Dependency] private IPlayerManager _player = default!;
 
     private readonly ResearchSystem _research;
     private readonly SpriteSystem _sprite;
@@ -171,8 +171,7 @@ public sealed partial class FancyResearchConsoleMenu : FancyWindow
 
             if (!boundsSet)
             {
-                bounds.BottomLeft = position;
-                bounds.TopRight = position;
+                bounds = new Box2i(position, position);
                 boundsSet = true;
             }
             else
