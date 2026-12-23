@@ -12,6 +12,7 @@ using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Input.Binding;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Utility;
+using System.Linq; // Frontier
 
 namespace Content.Client.UserInterface.Systems.Emotes;
 
@@ -141,7 +142,7 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
         Dictionary<EmoteCategory, List<RadialMenuOptionBase>> emotesByCategory = new();
         foreach (var emote in emotePrototypes)
         {
-            if(emote.Category == EmoteCategory.Invalid)
+            if (emote.Category == EmoteCategory.Invalid)
                 continue;
 
             // only valid emotes that have ways to be triggered by chat and player have access / no restriction on
@@ -175,6 +176,9 @@ public sealed partial class EmotesUIController : UIController, IOnStateChanged<G
         foreach (var (key, list) in emotesByCategory)
         {
             var tuple = EmoteGroupingInfo[key];
+
+            // Frontier - sort emotes
+            list.Sort((a, b) => b.ToolTip!.CompareTo(a.ToolTip)); // Descending order so that the list is alphabetical when clockwise
 
             models[i] = new RadialMenuNestedLayerOption(list)
             {
