@@ -880,6 +880,11 @@
           Quantity: 9
         - ReagentId: Nutriment
           Quantity: 6
+  # Frontier: make tofu refillable so players can add sauce
+  - type: RefillableSolution
+    solution: food
+    preventTransferOut: true
+  # End Frontier
   - type: SliceableFood
     count: 3
     slice: FoodTofuSlice
@@ -906,6 +911,11 @@
           Quantity: 3
         - ReagentId: Nutriment
           Quantity: 2
+  # Frontier: make tofu refillable so players can add sauce
+  - type: RefillableSolution
+    solution: food
+    preventTransferOut: true
+  # End Frontier
   - type: Tag
     tags:
     - Slice
