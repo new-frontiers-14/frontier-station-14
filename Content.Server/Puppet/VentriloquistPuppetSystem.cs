@@ -101,7 +101,7 @@ namespace Content.Server.Puppet
             EnsureComp<MutedComponent>(uid);
             RemComp<CombatModeComponent>(uid);
             RemComp<GhostTakeoverAvailableComponent>(uid);
+            RemComp<GhostRoleComponent>(uid);
         }
     }
 }
-
