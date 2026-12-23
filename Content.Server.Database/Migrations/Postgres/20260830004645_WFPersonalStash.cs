@@ -23,7 +23,7 @@ namespace Content.Server.Database.Migrations.Postgres
                     character_index = table.Column<int>(type: "integer", nullable: false),
                     owner_name = table.Column<string>(type: "text", nullable: false),
                     nickname = table.Column<string>(type: "text", nullable: true),
-                    proto_id = table.Column<string>(type: "text", nullable: false),
+                    box_size = table.Column<string>(type: "text", nullable: false),
                     purchase_date = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     last_withdrawn = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     last_withdrawn_round_id = table.Column<int>(type: "integer", nullable: true)
