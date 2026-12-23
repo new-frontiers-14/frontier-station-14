@@ -262,6 +262,15 @@ public sealed class NFCCVars
         CVarDef.Create("nf14.ui.admin_overlay_balance", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /*
+     * Accessibility Options
+     */
+    /// <summary>
+    /// Sets what parallax accessibility option to pick. (Map-bound, Parallax, Player-bound)
+    /// </summary>
+    public static readonly CVarDef<string> ParallaxAccessibilitySetting =
+        CVarDef.Create("nf14.accessibility.parallax_setting", "Parallax", CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /*
      * Xenoarchaeology
      */
 
