@@ -13,6 +13,7 @@
     sprite: _NF/Objects/Decoration/posters.rsi
   - type: NFWallmountable
     spawn: RandomPosterAny
+    removable: true
   - type: Damageable
     damageContainer: Inorganic
   - type: Destructible
@@ -69,6 +70,7 @@
   components:
   - type: NFWallmountable
     spawn: RandomPosterLegit
+    removable: false
 
 - type: entity
   parent: NFPosterRolledContraband
@@ -78,6 +80,7 @@
   components:
   - type: NFWallmountable
     spawn: RandomPosterContraband
+    removable: false
 
 # specific posters
 # region Frontier legit posters
@@ -1493,6 +1496,9 @@
   - type: Sprite
     sprite: _NF/Objects/Decoration/paintings.rsi
     state: painting
+  - type: NFWallmountable
+    spawn: RandomPainting
+    removable: true
   - type: MultiHandedItem
   - type: Item
     size: Ginormous
@@ -1552,6 +1558,7 @@
   components:
   - type: NFWallmountable
     spawn: RandomPainting
+    removable: false
 
 # region frontier paintings
 - type: entity

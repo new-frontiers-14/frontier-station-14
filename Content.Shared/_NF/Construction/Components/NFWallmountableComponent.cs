@@ -29,6 +29,12 @@ public sealed partial class NFWallmountableComponent : Component
     /// </summary>
     [DataField]
     public bool RotateToUser;
+
+    /// <summary>
+    /// If the entity should be removable.
+    /// </summary>
+    [DataField]
+    public bool Removable;
 }
 
 /// <summary>
