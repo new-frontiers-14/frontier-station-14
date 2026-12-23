@@ -304,4 +304,11 @@ public sealed class NFCCVars
     /// </summary>
     public static readonly CVarDef<int> ConstructionMaxGhostsPerTile =
         CVarDef.Create("construction.max_ghosts_per_tile", 6, CVar.SERVER | CVar.REPLICATED | CVar.ARCHIVE);
+
+    /// <summary>
+    /// Max limit of a person could have for safety boxes.
+    /// PR Credit: Port Triad's safety deposit box limit under the Frontier CVar prefix.
+    /// </summary>
+    public static readonly CVarDef<int> SafetyBoxLimit =
+    CVarDef.Create("nf.safety_box_limit", 5, CVar.REPLICATED);
 }

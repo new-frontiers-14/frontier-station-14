@@ -1,0 +1,216 @@
+# Safety Deposit Box Entities
+
+# Base parent for all safety deposit boxes
+- type: entity
+  id: SafetyDepositBoxBase
+  abstract: true
+  parent: BaseStorageItem
+  components:
+  - type: GenericVisualizer
+    visuals:
+      enum.StorageVisuals.Open:
+        base:
+          True: { state: icon-open }
+          False: { state: icon }
+  # Frontier: Apply item restrictions at the deposit console.
+  - type: SafetyDepositBox
+  - type: Appearance
+  - type: Tag
+    tags:
+    - SafetyDepositBox
+
+- type: entity
+  id: SafetyDepositBox
+  name: safety deposit box
+  description: A deposit box for storing small valuables. Can hold 3x4 items and is capable of storing small-sized objects.
+  parent: SafetyDepositBoxBase
+  components:
+  - type: Sprite
+    sprite: _Triad/Storage/Cases/depositbox.rsi
+    # Frontier: Added Unshaded state.
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
+  - type: Item
+    size: Small
+  - type: SafetyDepositBox
+    cost: 4200000
+    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
+    blockedDepositSeverities: &boxDepositSeverities
+    - Class2
+    - Class3Syndicate
+    - Class3Wizard
+    - Class2Expedition
+    - Class3Cult
+    - Class3Expedition
+    - Class3General
+    - GrandTheft
+    - HighlyIllegal
+    - Magical
+    - Major
+    - Restricted
+    - Syndicate
+    blockedDepositReagents: &boxDepositReagents
+    - Romerol
+    - Vestine
+    - MuteToxin
+    - Nocturine
+    - Lexorin
+    - Tazinide
+    - ChlorineTrifluoride
+    - Stimulants
+    depositBlacklist: &boxDepositBlacklist
+      components:
+      - IdCard
+      - Currency
+      - Store
+      - Gun
+      - EncryptionKey
+      - Battery
+      - PowerCell
+      - Implant
+      - Blueprint
+      - MobState
+      - NFShipyardVoucher
+      - SafetyDepositBox
+  - type: Storage
+    maxItemSize: Small
+    grid:
+    - 0,0,2,3
+
+- type: entity
+  id: SafetyDepositBoxMedium
+  name: medium safety deposit box
+  description: A medium deposit box for storing valuables. Can hold 4x4 items and is capable of storing normal-sized objects.
+  parent: SafetyDepositBoxBase
+  components:
+  - type: Sprite
+    sprite: _Triad/Storage/Cases/medium_depositbox.rsi
+    # Frontier: Added Unshaded state.
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
+  - type: Item
+    size: Normal
+  - type: SafetyDepositBox
+    cost: 5600000
+    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
+    blockedDepositSeverities: *boxDepositSeverities
+    blockedDepositReagents: *boxDepositReagents
+    depositBlacklist: *boxDepositBlacklist
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,3,3
+
+- type: entity
+  id: SafetyDepositBoxLarge
+  name: large safety deposit box
+  description: A large deposit box designed to accommodate oversized valuables. Can hold 4x6 items and is capable of storing large objects.
+  parent: SafetyDepositBoxBase
+  components:
+  - type: MultiHandedItem
+  - type: Sprite
+    sprite: _Triad/Storage/Cases/large_depositbox.rsi
+    # Frontier: Added Unshaded state.
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
+  - type: Item
+    size: Large
+  - type: SafetyDepositBox
+    cost: 8400000
+    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
+    blockedDepositSeverities: *boxDepositSeverities
+    blockedDepositReagents: *boxDepositReagents
+    depositBlacklist: *boxDepositBlacklist
+  - type: Storage
+    maxItemSize: Large
+    grid:
+    - 0,0,3,5
+
+- type: entity
+  id: SafetyDepositBoxHeavy
+  name: heavy safety deposit box
+  description: A heavy deposit box built to store exceptionally large valuables. Can hold 6x6 items and is capable of storing ginormous objects.
+  parent: SafetyDepositBoxBase
+  components:
+  - type: MultiHandedItem
+  - type: Sprite
+    sprite: _Triad/Storage/Cases/heavy_depositbox.rsi
+    # Frontier: Added Unshaded state.
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
+  - type: Item
+    size: Ginormous
+  - type: SafetyDepositBox
+    cost: 12600000
+    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
+    blockedDepositSeverities: *boxDepositSeverities
+    blockedDepositReagents: *boxDepositReagents
+    depositBlacklist: *boxDepositBlacklist
+  - type: Storage
+    maxItemSize: Ginormous
+    grid:
+    - 0,0,5,5
+
+- type: entity
+  id: SafetyDepositConsole
+  name: safety deposit box console
+  description: "A console for purchasing and managing safety deposit boxes."
+  # Frontier: Use the same computer hardware base as bank ATMs.
+  parent: BaseComputer
+  components:
+  - type: Sprite
+    netsync: false
+    noRot: true
+    sprite: _WF/Structures/Machines/atm/depositatm.rsi # Need a new sprite for it
+    layers:
+    - map: ["computerLayerBody"]
+      state: icon
+      # Frontier: Show the printer layer only after a successful deposit.
+    - map: ["enum.SafetyDepositConsoleVisualLayers.Printing"]
+      state: printing
+      visible: false
+    - map: ["computerLayerScreen"]
+      state: unshaded
+  - type: SafetyDepositConsole
+    boxSlot:
+      name: safety-deposit-console-boxSlot
+      insertSound: /Audio/Machines/scanning.ogg
+      ejectSound: /Audio/Machines/tray_eject.ogg
+      ejectOnBreak: true
+      swap: false
+      whitelist:
+        tags:
+        - SafetyDepositBox
+  - type: Computer
+    board: SafetyDepositConsoleCircuitboard
+  - type: ItemSlots
+  - type: ContainerContainer
+    containers:
+      board: !type:Container
+      safety-deposit-console-boxSlot: !type:ContainerSlot
+  - type: ActivatableUIRequiresPower
+  - type: ActivatableUI
+    singleUser: true
+    key: enum.SafetyDepositConsoleUiKey.Key
+  - type: InteractionOutline
+  - type: UserInterface
+    interfaces:
+      enum.SafetyDepositConsoleUiKey.Key:
+        type: SafetyDepositConsoleBoundUserInterface
+  - type: Anchorable
+  - type: Pullable
+  # Frontier: Bind mapped deposit consoles to their station and disable tool use.
+  - type: BindToStation
+  - type: DisableToolUse
