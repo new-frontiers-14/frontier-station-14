@@ -12,6 +12,7 @@ public sealed partial class VehicleSystem : SharedVehicleSystem
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private IEyeManager _eye = default!;
     [Dependency] private TransformSystem _transform = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
 
     public override void Initialize()
     {
@@ -28,9 +29,9 @@ public sealed partial class VehicleSystem : SharedVehicleSystem
             return;
         }
 
-        if (!spriteComp.LayerMapTryGet(VehicleVisualLayers.AutoAnimate, out var layer))
+        if (!_sprite.LayerMapTryGet((uid, spriteComp), VehicleVisualLayers.AutoAnimate, out var layer, false))
             layer = 0;
-        spriteComp.LayerSetAutoAnimated(layer, animated);
+        _sprite.LayerSetAutoAnimated((uid, spriteComp), layer, animated);
     }
 
     public override void FrameUpdate(float frameTime)
@@ -48,9 +49,9 @@ public sealed partial class VehicleSystem : SharedVehicleSystem
             VehicleRenderOver renderOver = (VehicleRenderOver)(1 << (int)dir);
 
             if ((vehicle.RenderOver & renderOver) == renderOver)
-                sprite.DrawDepth = (int)Content.Shared.DrawDepth.DrawDepth.OverMobs;
+                _sprite.SetDrawDepth((uid, sprite), (int)Content.Shared.DrawDepth.DrawDepth.OverMobs);
             else
-                sprite.DrawDepth = (int)Content.Shared.DrawDepth.DrawDepth.Objects;
+                _sprite.SetDrawDepth((uid, sprite), (int)Content.Shared.DrawDepth.DrawDepth.Objects);
 
             Vector2 offset = Vector2.Zero;
             if (vehicle.Driver != null)
@@ -75,7 +76,7 @@ public sealed partial class VehicleSystem : SharedVehicleSystem
 
             // Avoid recalculating a matrix if we can help it.
             if (sprite.Offset != offset)
-                sprite.Offset = offset;
+                _sprite.SetOffset((uid, sprite), offset);
         }
     }
 

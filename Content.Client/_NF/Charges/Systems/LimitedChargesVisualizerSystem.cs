@@ -8,6 +8,8 @@ namespace Content.Client._NF.Charges.Systems;
 // Limited charge visualizer - essentially a copy of the magazine visuals.
 public sealed partial class LimitedChargesVisualizerSystem : EntitySystem
 {
+    [Dependency] private SpriteSystem _sprite = default!;
+
     public override void Initialize()
     {
         base.Initialize();
@@ -20,10 +22,10 @@ public sealed partial class LimitedChargesVisualizerSystem : EntitySystem
     {
         if (!TryComp<SpriteComponent>(uid, out var sprite)) return;
 
-        if (sprite.LayerMapTryGet(LimitedChargesVisualLayers.Charges, out var chargeLayer))
+        if (_sprite.LayerMapTryGet((uid, sprite), LimitedChargesVisualLayers.Charges, out var chargeLayer, true))
         {
-            sprite.LayerSetState(chargeLayer, $"{component.ChargePrefix}-{component.ChargeSteps - 1}");
-            sprite.LayerSetVisible(chargeLayer, false);
+            _sprite.LayerSetRsiState((uid, sprite), chargeLayer, $"{component.ChargePrefix}-{component.ChargeSteps - 1}");
+            _sprite.LayerSetVisible((uid, sprite), chargeLayer, false);
         }
     }
 
@@ -41,16 +43,17 @@ public sealed partial class LimitedChargesVisualizerSystem : EntitySystem
 
         var step = ContentHelpers.RoundToLevels((int)current, (int)capacity, component.ChargeSteps);
 
-        int chargeLayer;
+        if (!_sprite.LayerMapTryGet((uid, sprite), LimitedChargesVisualLayers.Charges, out var chargeLayer, true))
+            return;
+
         if (step == 0 && !component.ZeroVisible)
         {
-            if (sprite.LayerMapTryGet(LimitedChargesVisualLayers.Charges, out chargeLayer))
-                sprite.LayerSetVisible(chargeLayer, false);
+            _sprite.LayerSetVisible((uid, sprite), chargeLayer, false);
         }
-        else if (sprite.LayerMapTryGet(LimitedChargesVisualLayers.Charges, out chargeLayer))
+        else
         {
-            sprite.LayerSetVisible(chargeLayer, true);
-            sprite.LayerSetState(chargeLayer, $"{component.ChargePrefix}-{step}");
+            _sprite.LayerSetVisible((uid, sprite), chargeLayer, true);
+            _sprite.LayerSetRsiState((uid, sprite), chargeLayer, $"{component.ChargePrefix}-{step}");
         }
     }
 }
