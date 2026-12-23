@@ -1,10 +1,14 @@
 using Content.Server.Fluids.EntitySystems;
 using Content.Shared.Chemistry.Components;
+using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Coordinates;
 using Content.Shared.FixedPoint;
 using Content.Shared.Fluids.Components;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
+using Robust.Shared.Maths;
+using Robust.Shared.Prototypes;
+using System.Collections.Generic;
 
 namespace Content.IntegrationTests.Tests.Fluids
 {
@@ -12,6 +16,8 @@ namespace Content.IntegrationTests.Tests.Fluids
     [TestOf(typeof(PuddleComponent))]
     public sealed class PuddleTest
     {
+        private static readonly ProtoId<ReagentPrototype> Water = "Water";
+
         [Test]
         public async Task TilePuddleTest()
         {
@@ -24,7 +30,7 @@ namespace Content.IntegrationTests.Tests.Fluids
 
             await server.WaitAssertion(() =>
             {
-                var solution = new Solution("Water", FixedPoint2.New(20));
+                var solution = new Solution(Water, FixedPoint2.New(20));
                 var tile = testMap.Tile;
                 var gridUid = tile.GridUid;
                 var (x, y) = tile.GridIndices;
@@ -53,11 +59,14 @@ namespace Content.IntegrationTests.Tests.Fluids
             // Remove all tiles
             await server.WaitPost(() =>
             {
-                var tiles = mapSystem.GetAllTiles(grid.Owner, grid.Comp);
-                foreach (var tile in tiles)
+                var tiles = new List<(Vector2i GridIndices, Tile Tile)>();
+                var tileEnumerator = mapSystem.GetAllTiles(grid.Owner, grid.Comp);
+                foreach (var tile in tileEnumerator)
                 {
-                    mapSystem.SetTile(grid, tile.GridIndices, Tile.Empty);
+                    tiles.Add((tile.GridIndices, Tile.Empty));
                 }
+
+                mapSystem.SetTiles(grid, tiles);
             });
 
             await pair.RunTicksSync(5);
@@ -65,7 +74,7 @@ namespace Content.IntegrationTests.Tests.Fluids
             await server.WaitAssertion(() =>
             {
                 var coordinates = grid.Owner.ToCoordinates();
-                var solution = new Solution("Water", FixedPoint2.New(20));
+                var solution = new Solution(Water, FixedPoint2.New(20));
 
                 Assert.That(spillSystem.TrySpillAt(coordinates, solution, out _), Is.False);
             });
