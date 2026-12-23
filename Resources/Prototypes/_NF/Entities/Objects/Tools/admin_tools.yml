@@ -1,0 +1,17 @@
+﻿- type: entity
+  name: river node connector
+  suffix: DO NOT MAP
+  parent: BaseItem
+  id: RiverNodeConnector
+  description: A reality bending tool which connects and disconnects river nodes.
+  components:
+      - type: EmitSoundOnLand
+        sound:
+            path: /Audio/Items/multitool_drop.ogg
+      - type: Sprite
+        sprite: _NF/Objects/Tools/river-node-connector.rsi
+        layers:
+            - state: icon
+      - type: Item
+        size: Small
+      - type: RiverConnector
