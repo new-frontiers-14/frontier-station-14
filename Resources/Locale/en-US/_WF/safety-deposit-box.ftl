@@ -22,7 +22,9 @@ safety-deposit-console-box-in-slot = Box {$id} in slot
 safety-deposit-console-no-box-in-slot = No box in slot
 safety-deposit-console-deposit-button = Deposit Box
 safety-deposit-console-withdraw-button = Withdraw
-safety-deposit-console-reclaim-button = Reclaim
+safety-deposit-console-reclaim-button-fee = Reclaim ({ $fee })
+safety-deposit-console-reclaim-payment-failed = Unable to pay the { $fee } reclaim fee.
+safety-deposit-console-reclaim-failed = The box could not be reclaimed. Please reopen the console and try again.
 safety-deposit-console-remove-button = Remove
 safety-deposit-console-remove-confirmation = Click again to confirm
 safety-deposit-console-owned-boxes = Your Safety Deposit Boxes:
@@ -31,7 +33,8 @@ safety-deposit-console-box-id = Box ID: {$id}... - {$status}
 safety-deposit-console-box-id-short = Box ID: {$id}...
 safety-deposit-console-box-deposited = Stored
 safety-deposit-console-box-not-deposited = Not Stored
-safety-deposit-console-box-in-world = In World
+# Frontier: Makes sense for it to be "in Sector" than "in World".
+safety-deposit-console-box-in-sector = In Sector
 safety-deposit-console-box-lost = Lost
 
 # Safety Deposit Box Entity

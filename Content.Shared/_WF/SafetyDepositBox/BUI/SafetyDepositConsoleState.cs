@@ -87,5 +87,6 @@ public record struct SafetyDepositBoxInfo(
     string? Nickname,
     string ProtoId,
     DateTime? LastWithdrawn,
-    int? LastWithdrawnRoundId
+    int? LastWithdrawnRoundId,
+    int ReclaimFee = 0
 );

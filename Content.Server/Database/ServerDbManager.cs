@@ -370,7 +370,8 @@ namespace Content.Server.Database
 
         #region Wayfarer Safety Deposit Box
 
-        Task<WayfarerSafetyDepositBox> PurchaseSafetyDepositBox(Guid ownerUserId, int characterIndex, string ownerName, string boxSize, CancellationToken cancel = default);
+        Task<WayfarerSafetyDepositBox> PurchaseSafetyDepositBox(Guid ownerUserId, int characterIndex, string ownerName, string boxSize, int purchasePrice, CancellationToken cancel = default);
+        Task<bool> ReissueLostSafetyDepositBox(Guid boxId, Guid replacementId, Guid ownerUserId, int characterIndex, int roundId, CancellationToken cancel = default);
         Task<List<WayfarerSafetyDepositBox>> GetPlayerSafetyDepositBoxes(Guid ownerUserId, int characterIndex, CancellationToken cancel = default);
         Task<WayfarerSafetyDepositBox?> GetSafetyDepositBox(Guid boxId, CancellationToken cancel = default);
         Task DepositSafetyDepositBoxItems(Guid boxId, List<string> entityDataList, CancellationToken cancel = default);
@@ -380,6 +381,7 @@ namespace Content.Server.Database
         Task DeleteSafetyDepositBox(Guid boxId, CancellationToken cancel = default);
         Task<bool> DeleteSafetyDepositBoxItem(Guid boxId, int itemId, CancellationToken cancel = default);
 
+        Task<bool> TransferSafetyDepositBox(Guid boxId, Guid previousOwner, int previousSlot, Guid recipient, int recipientSlot, string recipientName, int boxLimit, CancellationToken cancel = default);
         #endregion
     }
 
@@ -1110,10 +1112,16 @@ namespace Content.Server.Database
 
         #region Wayfarer Safety Deposit Box
 
-        public Task<WayfarerSafetyDepositBox> PurchaseSafetyDepositBox(Guid ownerUserId, int characterIndex, string ownerName, string boxSize, CancellationToken cancel = default)
+        public Task<WayfarerSafetyDepositBox> PurchaseSafetyDepositBox(Guid ownerUserId, int characterIndex, string ownerName, string boxSize, int purchasePrice, CancellationToken cancel = default)
         {
             DbWriteOpsMetric.Inc();
-            return RunDbCommand(() => _db.PurchaseSafetyDepositBox(ownerUserId, characterIndex, ownerName, boxSize, cancel));
+            return RunDbCommand(() => _db.PurchaseSafetyDepositBox(ownerUserId, characterIndex, ownerName, boxSize, purchasePrice, cancel));
+        }
+
+        public Task<bool> ReissueLostSafetyDepositBox(Guid boxId, Guid replacementId, Guid ownerUserId, int characterIndex, int roundId, CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.ReissueLostSafetyDepositBox(boxId, replacementId, ownerUserId, characterIndex, roundId, cancel));
         }
 
         public Task<List<WayfarerSafetyDepositBox>> GetPlayerSafetyDepositBoxes(Guid ownerUserId, int characterIndex, CancellationToken cancel = default)
@@ -1165,6 +1173,22 @@ namespace Content.Server.Database
         {
             DbWriteOpsMetric.Inc();
             return RunDbCommand(() => _db.DeleteSafetyDepositBoxItem(boxId, itemId, cancel));
+        }
+
+        public Task<bool> TransferSafetyDepositBox(
+            Guid boxId,
+            Guid previousOwner,
+            int previousSlot,
+            Guid recipient,
+            int recipientSlot,
+            string recipientName,
+            int boxLimit,
+            CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.TransferSafetyDepositBox(
+                boxId, previousOwner, previousSlot, recipient,
+                recipientSlot, recipientName, boxLimit, cancel));
         }
 
         #endregion

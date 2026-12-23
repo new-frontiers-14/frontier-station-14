@@ -1,4 +1,5 @@
 using System.IO;
+using System.Threading.Tasks;
 using Content.Server.Administration.Logs;
 using Content.Server.Database;
 using Content.Server.GameTicking;
@@ -6,7 +7,9 @@ using Content.Server.Hands.Systems;
 using Content.Server.Popups;
 using Content.Server.Preferences.Managers;
 using Content.Server._NF.Bank;
+using Content.Shared._NF.Bank;
 using Content.Shared._NF.Bank.Components;
+using Content.Shared._WF.SafetyDepositBox;
 using Content.Shared._WF.SafetyDepositBox.BUI;
 using Content.Shared._WF.SafetyDepositBox.Components;
 using Content.Shared._WF.SafetyDepositBox.Events;
@@ -26,6 +29,7 @@ using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.EntitySerialization.Systems;
 using Content.Shared.Timing;
+using Timer = Robust.Shared.Timing.Timer;
 using Content.Shared._Triad.Storage;
 using Content.Shared.Item;
 using Content.Shared.Mind;
@@ -36,6 +40,7 @@ namespace Content.Server._WF.SafetyDepositBox;
 public sealed partial class SafetyDepositBoxSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _prototypeManager = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
     [Dependency] private PopupSystem _popup = default!;
     [Dependency] private BankSystem _bankSystem = default!;
@@ -119,14 +124,16 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
                 isDeposited = box.Items.Count > 0;
             }
 
+            var prototypeId = ResolveBoxPrototypeId(box.BoxSize);
             boxInfoList.Add(new(
                 box.BoxId,
                 box.OwnerName,
                 isDeposited,
                 box.Nickname,
-                ResolveBoxPrototypeId(box.BoxSize) ?? box.BoxSize,
+                prototypeId ?? box.BoxSize,
                 box.LastWithdrawn,
-                box.LastWithdrawnRoundId
+                box.LastWithdrawnRoundId,
+                CalculateReclaimFee(box.PurchasePrice, prototypeId)
             ));
         }
 
@@ -312,7 +319,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         int cost)
     {
         // Create box in database
-        var box = await _dbManager.PurchaseSafetyDepositBox(userId, characterIndex, characterName, prototypeId.ID);
+        var box = await _dbManager.PurchaseSafetyDepositBox(userId, characterIndex, characterName, prototypeId.ID, cost);
 
         // Spawn the physical box
         var boxEntity = Spawn(prototypeId.ID, Transform(player).Coordinates);
@@ -330,7 +337,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             _transform.SetLocalRotation(boxEntity, Angle.Zero);
         }
 
-        // Mark the box as withdrawn so it shows "In World" in the UI
+        // Mark the box as withdrawn so it shows "In Sector" in the UI
         await _dbManager.ClearSafetyDepositBoxItems(box.BoxId, _gameTicker.RoundId);
 
         ConsolePopup(player, $"Safety deposit box purchased! Box ID: {box.BoxId.ToString()[..8]}...");
@@ -400,6 +407,13 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         DepositBoxAsync(uid, component, player, boxEntity.Value, boxComp, storageComp);
     }
+
+    // Frontier: Prevent a transfer and a withdrawal from processing the same box at once.
+    private readonly HashSet<Guid> _busyBoxes = new();
+
+    internal bool TryBeginBoxOperation(Guid boxId) => _busyBoxes.Add(boxId);
+
+    internal void EndBoxOperation(Guid boxId) => _busyBoxes.Remove(boxId);
 
     // Frontier: Let admins inspect the same content rules used by the deposit console.
     public bool TryFindLiveBox(Guid boxId, out EntityUid uid, out SafetyDepositBoxComponent component)
@@ -535,7 +549,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         UpdateUI(consoleUid, component, player);
     }
 
-    private void OnWithdraw(EntityUid uid, SafetyDepositConsoleComponent component, SafetyDepositWithdrawMessage args)
+    private async void OnWithdraw(EntityUid uid, SafetyDepositConsoleComponent component, SafetyDepositWithdrawMessage args)
     {
         if (args.Actor is not { Valid: true } player)
             return;
@@ -549,7 +563,35 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
         var characterIndex = prefs.SelectedCharacterIndex;
 
-        WithdrawBoxAsync(uid, component, player, userId.UserId, characterIndex, args.BoxId);
+        if (!TryBeginBoxOperation(args.BoxId))
+        {
+            ConsolePopup(player, "This box is already being processed.");
+            PlayDenySound(uid, component);
+            return;
+        }
+
+        try
+        {
+            await WithdrawBoxAsync(uid, component, player, userId.UserId, characterIndex, args.BoxId);
+        }
+        finally
+        {
+            EndBoxOperation(args.BoxId);
+        }
+    }
+
+    private int CalculateReclaimFee(int? purchasePrice, string? prototypeId)
+    {
+        // Older boxes have no recorded purchase price, so use the current price for their type.
+        if (purchasePrice is null && prototypeId is not null &&
+            _prototypeManager.TryIndex<EntityPrototype>(prototypeId, out var prototype) &&
+            prototype.TryGetComponent<SafetyDepositBoxComponent>(out var boxComponent))
+        {
+            purchasePrice = boxComponent.Cost;
+        }
+
+        // Round 5% up to a whole speso.
+        return (int) (((long) Math.Max(0, purchasePrice ?? 0) + 19) / 20);
     }
 
     private void OnReclaim(EntityUid uid, SafetyDepositConsoleComponent component, SafetyDepositReclaimMessage args)
@@ -616,28 +658,53 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             return;
         }
 
-        // Delete the database record
-        await _dbManager.DeleteSafetyDepositBox(boxId);
+        if (!TryComp<ActorComponent>(player, out var actor) ||
+            actor.PlayerSession.UserId.UserId != userId ||
+            !_prefsManager.TryGetCachedPreferences(actor.PlayerSession.UserId, out var prefs) ||
+            prefs.SelectedCharacterIndex != characterIndex)
+        {
+            return;
+        }
 
-        // Create a new database record for the replacement box
-        var newBox = await _dbManager.PurchaseSafetyDepositBox(
-            userId,
-            characterIndex,
-            MetaData(player).EntityName,
-            prototypeId
-        );
+        var fee = CalculateReclaimFee(box.PurchasePrice, prototypeId);
+        if (fee > 0 && !_bankSystem.TryBankWithdraw(player, fee))
+        {
+            ConsolePopup(player, Loc.GetString("safety-deposit-console-reclaim-payment-failed",
+                ("fee", BankSystemExtensions.ToSpesoString(fee))));
+            PlayDenySound(consoleUid, component);
+            return;
+        }
 
-        // Spawn a new empty physical box
-        var boxEntity = Spawn(prototypeId, Transform(player).Coordinates);
+        var replacementId = Guid.NewGuid();
+        var coordinates = Transform(player).Coordinates;
+        var reissued = false;
+        try
+        {
+            reissued = await _dbManager.ReissueLostSafetyDepositBox(boxId, replacementId, userId,
+                characterIndex, _gameTicker.RoundId);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"Failed to reclaim safety deposit box {boxId}: {e}");
+        }
+
+        if (!reissued)
+        {
+            if (fee > 0 && !_bankSystem.TryBankDeposit(player, fee))
+                Log.Error($"Failed to refund {fee} spesos to {userId} for reclaim of safety deposit box {boxId}.");
+
+            ConsolePopup(player, Loc.GetString("safety-deposit-console-reclaim-failed"));
+            PlayDenySound(consoleUid, component);
+            return;
+        }
+
+        var boxEntity = Spawn(prototypeId, coordinates);
         var boxComp = EnsureComp<SafetyDepositBoxComponent>(boxEntity);
-        boxComp.BoxId = newBox.BoxId;
+        boxComp.BoxId = replacementId;
         boxComp.OwnerId = userId;
         boxComp.CharacterIndex = characterIndex;
-        boxComp.OwnerName = MetaData(player).EntityName;
+        boxComp.OwnerName = box.OwnerName;
         Dirty(boxEntity, boxComp);
-
-        // Mark the box as withdrawn in the current round (since we're giving them a physical box)
-        await _dbManager.ClearSafetyDepositBoxItems(newBox.BoxId, _gameTicker.RoundId);
 
         // Restore nickname if one was saved
         if (!string.IsNullOrEmpty(box.Nickname))
@@ -655,7 +722,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         PlayConfirmSound(consoleUid, component);
 
         _adminLogger.Add(LogType.Action, LogImpact.Medium,
-            $"{ToPrettyString(player):actor} reclaimed lost safety deposit box {boxId}");
+            $"{ToPrettyString(player):actor} reclaimed lost safety deposit box {boxId} as {replacementId} for {fee} spesos");
 
         UpdateUI(consoleUid, component, player);
     }
@@ -709,7 +776,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         // - It's deposited (IsDeposited = true) - items are safely in database
         // - It's lost (withdrawn in previous round, no items) - box is missing
         // Box CANNOT be removed if:
-        // - It's "in world" (withdrawn in current round, not deposited back)
+        // - It's "In Sector" (withdrawn in current round, not deposited back)
 
         bool isDeposited;
         if (!box.LastWithdrawn.HasValue)
@@ -749,7 +816,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         UpdateUI(consoleUid, component, player);
     }
 
-    private async void WithdrawBoxAsync(
+    private async Task WithdrawBoxAsync(
         EntityUid consoleUid,
         SafetyDepositConsoleComponent component,
         EntityUid player,
@@ -864,11 +931,33 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
     private void OnSlotChanged(EntityUid uid, SafetyDepositConsoleComponent component, ContainerModifiedMessage args)
     {
-        // Update UI for anyone who has this console's UI open
+        if (args is EntInsertedIntoContainerMessage &&
+            args.Container.ID == SafetyDepositConsoleComponent.BoxSlotId)
+        {
+            PlayDepositPrintingAnimation(uid);
+        }
+
         foreach (var actor in _uiSystem.GetActors(uid, SafetyDepositConsoleUiKey.Key))
         {
             UpdateUI(uid, component, actor);
         }
+    }
+
+    // Frontier: Play one cycle of the console's four-frame printing animation.
+    private void PlayDepositPrintingAnimation(EntityUid consoleUid)
+    {
+        if (TerminatingOrDeleted(consoleUid) ||
+            (_appearance.TryGetData<bool>(consoleUid, SafetyDepositConsoleVisuals.Printing, out var printing) && printing))
+        {
+            return;
+        }
+
+        _appearance.SetData(consoleUid, SafetyDepositConsoleVisuals.Printing, true);
+        Timer.Spawn(TimeSpan.FromSeconds(1), () =>
+        {
+            if (!TerminatingOrDeleted(consoleUid))
+                _appearance.SetData(consoleUid, SafetyDepositConsoleVisuals.Printing, false);
+        });
     }
 
     private void PlayDenySound(EntityUid uid, SafetyDepositConsoleComponent component)

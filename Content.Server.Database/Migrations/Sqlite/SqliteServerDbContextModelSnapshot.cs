@@ -2084,6 +2084,10 @@ namespace Content.Server.Database.Migrations.Sqlite
                         .HasColumnType("TEXT")
                         .HasColumnName("purchase_date");
 
+                    b.Property<int?>("PurchasePrice")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("purchase_price");
+
                     b.HasKey("Id")
                         .HasName("PK_wayfarer_safety_deposit_box");
 

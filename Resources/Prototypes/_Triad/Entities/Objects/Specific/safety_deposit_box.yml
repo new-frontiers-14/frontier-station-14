@@ -27,11 +27,16 @@
   components:
   - type: Sprite
     sprite: _Triad/Storage/Cases/depositbox.rsi
-    state: icon
+    # Frontier: Added Unshaded state.
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
   - type: Item
     size: Small
   - type: SafetyDepositBox
-    cost: 115000
+    cost: 4200000
     # Frontier: Validate item categories, contraband severities, and reagents on deposit.
     blockedDepositSeverities: &boxDepositSeverities
     - Class2
@@ -66,6 +71,7 @@
       - Battery
       - PowerCell
       - Implant
+      - Blueprint
       - MobState
       - NFShipyardVoucher
       - SafetyDepositBox
@@ -82,11 +88,16 @@
   components:
   - type: Sprite
     sprite: _Triad/Storage/Cases/medium_depositbox.rsi
-    state: icon
+    # Frontier: Added Unshaded state.
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
   - type: Item
     size: Normal
   - type: SafetyDepositBox
-    cost: 155000
+    cost: 5600000
     # Frontier: Validate item categories, contraband severities, and reagents on deposit.
     blockedDepositSeverities: *boxDepositSeverities
     blockedDepositReagents: *boxDepositReagents
@@ -105,11 +116,16 @@
   - type: MultiHandedItem
   - type: Sprite
     sprite: _Triad/Storage/Cases/large_depositbox.rsi
-    state: icon
+    # Frontier: Added Unshaded state.
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
   - type: Item
     size: Large
   - type: SafetyDepositBox
-    cost: 230000
+    cost: 8400000
     # Frontier: Validate item categories, contraband severities, and reagents on deposit.
     blockedDepositSeverities: *boxDepositSeverities
     blockedDepositReagents: *boxDepositReagents
@@ -128,11 +144,16 @@
   - type: MultiHandedItem
   - type: Sprite
     sprite: _Triad/Storage/Cases/heavy_depositbox.rsi
-    state: icon
+    # Frontier: Added Unshaded state.
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
   - type: Item
     size: Ginormous
   - type: SafetyDepositBox
-    cost: 340000
+    cost: 12600000
     # Frontier: Validate item categories, contraband severities, and reagents on deposit.
     blockedDepositSeverities: *boxDepositSeverities
     blockedDepositReagents: *boxDepositReagents
@@ -156,6 +177,10 @@
     layers:
     - map: ["computerLayerBody"]
       state: icon
+      # Frontier: Show the printer layer only after a successful deposit.
+    - map: ["enum.SafetyDepositConsoleVisualLayers.Printing"]
+      state: printing
+      visible: false
     - map: ["computerLayerScreen"]
       state: unshaded
   - type: SafetyDepositConsole
@@ -169,7 +194,7 @@
         tags:
         - SafetyDepositBox
   - type: Computer
-    board: Null
+    board: SafetyDepositConsoleCircuitboard
   - type: ItemSlots
   - type: ContainerContainer
     containers:

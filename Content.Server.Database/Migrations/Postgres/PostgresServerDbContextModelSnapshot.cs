@@ -2163,6 +2163,10 @@ namespace Content.Server.Database.Migrations.Postgres
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("purchase_date");
 
+                    b.Property<int?>("PurchasePrice")
+                        .HasColumnType("integer")
+                        .HasColumnName("purchase_price");
+
                     b.HasKey("Id")
                         .HasName("PK_wayfarer_safety_deposit_box");
 

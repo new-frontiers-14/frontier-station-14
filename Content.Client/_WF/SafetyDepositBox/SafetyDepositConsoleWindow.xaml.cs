@@ -168,7 +168,7 @@ public sealed partial class SafetyDepositConsoleWindow : FancyWindow
                 }
                 else
                 {
-                    statusText = Loc.GetString("safety-deposit-console-box-in-world");
+                    statusText = Loc.GetString("safety-deposit-console-box-in-sector");
                     statusColor = Color.Yellow;
                 }
 
@@ -189,12 +189,13 @@ public sealed partial class SafetyDepositConsoleWindow : FancyWindow
 
                 // Triad changes :
                 // Box can be removed if deposited (in database) OR lost (missing)
-                // Box cannot be removed if "in world" (withdrawn in current round, not deposited)
+                // Box cannot be removed if "in sector" (withdrawn in current round, not deposited)
                 var canRemove = box.IsDeposited || isLost;
                 var actionButton = new Button
                 {
                     Text = isLost
-                        ? Loc.GetString("safety-deposit-console-reclaim-button")
+                        ? Loc.GetString("safety-deposit-console-reclaim-button-fee",
+                            ("fee", BankSystemExtensions.ToSpesoString(box.ReclaimFee)))
                         : Loc.GetString("safety-deposit-console-withdraw-button"),
                     Disabled = !box.IsDeposited && !isLost,
                     MinWidth = 100,

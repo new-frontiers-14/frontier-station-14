@@ -1930,6 +1930,7 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
             int characterIndex,
             string ownerName,
             EntProtoId protoId,
+            int purchasePrice,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
@@ -1941,6 +1942,7 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
                 CharacterIndex = characterIndex,
                 OwnerName = ownerName,
                 BoxSize = protoId.Id,
+                PurchasePrice = purchasePrice,
                 PurchaseDate = DateTime.UtcNow
             };
 
@@ -1949,6 +1951,30 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
 
             return box;
         }
+        public async Task<bool> ReissueLostSafetyDepositBox(
+            Guid boxId,
+            Guid replacementId,
+            Guid ownerUserId,
+            int characterIndex,
+            int roundId,
+            CancellationToken cancel = default)
+        {
+            await using var db = await GetDb(cancel);
+            var withdrawnAt = DateTime.UtcNow;
+
+            var updated = await db.DbContext.WayfarerSafetyDepositBox
+                .Where(box => box.BoxId == boxId && box.OwnerUserId == ownerUserId &&
+                    box.CharacterIndex == characterIndex && box.LastWithdrawn.HasValue &&
+                    box.LastWithdrawnRoundId.HasValue && box.LastWithdrawnRoundId != roundId &&
+                    !box.Items.Any())
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(box => box.BoxId, replacementId)
+                    .SetProperty(box => box.LastWithdrawn, (DateTime?) withdrawnAt)
+                    .SetProperty(box => box.LastWithdrawnRoundId, (int?) roundId), cancel);
+
+            return updated == 1;
+        }
+
         public async Task<List<WayfarerSafetyDepositBox>> GetPlayerSafetyDepositBoxes(
             Guid ownerUserId,
             int characterIndex,
@@ -1969,6 +1995,39 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
                 .Include(b => b.Items)
                 .FirstOrDefaultAsync(b => b.BoxId == boxId, cancel);
         }
+        public async Task<bool> TransferSafetyDepositBox(
+            Guid boxId,
+            Guid previousOwner,
+            int previousSlot,
+            Guid recipient,
+            int recipientSlot,
+            string recipientName,
+            int boxLimit,
+            CancellationToken cancel = default)
+        {
+            await using var db = await GetDb(cancel);
+            var context = db.DbContext;
+            await using var transaction = await context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, cancel);
+
+            var updated = await context.WayfarerSafetyDepositBox
+                .Where(box => box.BoxId == boxId && box.OwnerUserId == previousOwner &&
+                    box.CharacterIndex == previousSlot && box.LastWithdrawn == null &&
+                    box.LastWithdrawnRoundId == null &&
+                    (previousOwner != recipient || previousSlot != recipientSlot) &&
+                    context.Profile.Any(profile => profile.Preference.UserId == recipient &&
+                        profile.Slot == recipientSlot && profile.CharacterName == recipientName) &&
+                    context.WayfarerSafetyDepositBox.Count(owned => owned.OwnerUserId == recipient &&
+                        owned.CharacterIndex == recipientSlot) < boxLimit)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(box => box.OwnerUserId, recipient)
+                    .SetProperty(box => box.CharacterIndex, recipientSlot)
+                    .SetProperty(box => box.OwnerName, recipientName), cancel);
+
+            await transaction.CommitAsync(cancel);
+            return updated == 1;
+        }
+
         public async Task DepositSafetyDepositBoxItems(
             Guid boxId,
             List<string> entityDataList,

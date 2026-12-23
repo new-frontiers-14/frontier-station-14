@@ -3,8 +3,11 @@ using Content.Server.Administration.Logs;
 using Content.Server.Database;
 using Content.Server._WF.SafetyDepositBox;
 using Content.Shared.Administration;
+using Content.Shared._NF.CCVar;
 using Content.Shared.Database;
+using Robust.Shared.Configuration;
 using Robust.Shared.Console;
+using Robust.Shared.Network;
 using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -182,7 +185,7 @@ public sealed partial class CheckSafetyDepositBoxCommand : IConsoleCommand
     }
 }
 
-// Frontier: Delete a saved item or require explicit confirmation to delete a whole box.
+// Frontier: Delete a saved item or an entire box.
 [AdminCommand(AdminFlags.Admin)]
 public sealed partial class DeleteSafetyDepositBoxCommand : IConsoleCommand
 {
@@ -191,26 +194,17 @@ public sealed partial class DeleteSafetyDepositBoxCommand : IConsoleCommand
     [Dependency] private IAdminLogManager _adminLog = default!;
 
     public string Command => "deletesafetybox";
-    public string Description => "Previews a saved box, deletes one item, or deletes the entire box with confirmation.";
+    public string Description => "Previews a saved box, deletes one item, or deletes the entire box.";
     public string Help =>
         "deletesafetybox <box-id>\n" +
         "deletesafetybox <box-id> --item <item-record-id>\n" +
-        "deletesafetybox <box-id> --whole-box --confirm <box-id>";
+        "deletesafetybox <box-id> --whole-box";
 
     public async void Execute(IConsoleShell shell, string argStr, string[] args)
     {
         if (args.Length == 0 || !Guid.TryParse(args[0], out var boxId))
         {
             shell.WriteError(Help);
-            return;
-        }
-
-        if (args.Length == 2 && args[1] == "--whole-box")
-        {
-            shell.WriteError(
-                "The vault goblin has put down the shredder. There is no customer service to reverse this." +
-                "Deleting the whole box also deletes everything saved inside it.");
-            shell.WriteLine($"If you really mean it, run: deletesafetybox {boxId} --whole-box --confirm {boxId}");
             return;
         }
 
@@ -221,11 +215,7 @@ public sealed partial class DeleteSafetyDepositBoxCommand : IConsoleCommand
             itemId = parsedItemId;
         }
 
-        var deleteWholeBox = args.Length == 4 &&
-            args[1] == "--whole-box" &&
-            args[2] == "--confirm" &&
-            Guid.TryParse(args[3], out var confirmationId) &&
-            confirmationId == boxId;
+        var deleteWholeBox = args.Length == 2 && args[1] == "--whole-box";
 
         if (args.Length != 1 && itemId == null && !deleteWholeBox)
         {
@@ -283,6 +273,100 @@ public sealed partial class DeleteSafetyDepositBoxCommand : IConsoleCommand
         catch (Exception ex)
         {
             shell.WriteError($"Could not process box {boxId}. {ex.Message}");
+        }
+    }
+}
+
+// Frontier: Transfer a deposited safety deposit box to another character.
+[AdminCommand(AdminFlags.Admin)]
+public sealed partial class TransferSafetyDepositBoxCommand : IConsoleCommand
+{
+    [Dependency] private IEntityManager _entities = default!;
+    [Dependency] private IServerDbManager _db = default!;
+    [Dependency] private IAdminLogManager _adminLog = default!;
+    [Dependency] private IConfigurationManager _cfg = default!;
+
+    public string Command => "transfersafetybox";
+    public string Description => "Transfers a deposited safety box and its contents to another character.";
+    public string Help =>
+        "transfersafetybox <box-id> <username|user-id> <character-index>\n" +
+        "Character indices start at 0.";
+
+    public async void Execute(IConsoleShell shell, string argStr, string[] args)
+    {
+        if (args.Length != 3 ||
+            !Guid.TryParse(args[0], out var boxId) ||
+            !int.TryParse(args[2], NumberStyles.None, CultureInfo.InvariantCulture, out var recipientSlot))
+        {
+            shell.WriteError(Help);
+            return;
+        }
+
+        var system = _entities.System<SafetyDepositBoxSystem>();
+        if (!system.TryBeginBoxOperation(boxId))
+        {
+            shell.WriteError("This box is already being processed.");
+            return;
+        }
+
+        try
+        {
+            var box = await _db.GetSafetyDepositBox(boxId);
+            if (box == null)
+            {
+                shell.WriteError($"No saved box with ID {boxId} was found.");
+                return;
+            }
+
+            if (box.LastWithdrawn.HasValue || box.LastWithdrawnRoundId.HasValue ||
+                system.TryFindLiveBox(boxId, out _, out _))
+            {
+                shell.WriteError("Only deposited boxes can be transferred.");
+                return;
+            }
+
+            if (!Guid.TryParse(args[1], out var recipient))
+            {
+                var record = await _db.GetPlayerRecordByUserName(args[1]);
+                if (record == null)
+                {
+                    shell.WriteError("No local player record matches that username. Try the user UUID.");
+                    return;
+                }
+
+                recipient = record.UserId.UserId;
+            }
+
+            var preferences = await _db.GetPlayerPreferencesAsync(new NetUserId(recipient), default);
+            if (preferences == null || !preferences.Characters.TryGetValue(recipientSlot, out var profile))
+            {
+                shell.WriteError($"Player {recipient} has no character at index {recipientSlot}.");
+                return;
+            }
+
+            var summary = $"box {boxId} ({box.BoxSize}, {box.Items.Count} saved item(s)) " +
+                $"from {box.OwnerName} ({box.OwnerUserId}, slot {box.CharacterIndex}) " +
+                $"to {profile.Name} ({recipient}, slot {recipientSlot})";
+            var boxLimit = _cfg.GetCVar(NFCCVars.SafetyBoxLimit);
+
+            if (!await _db.TransferSafetyDepositBox(boxId, box.OwnerUserId, box.CharacterIndex, recipient,
+                    recipientSlot, profile.Name, boxLimit))
+            {
+                shell.WriteError("The transfer could not be applied. Check the box, destination character, and box limit.");
+                return;
+            }
+
+            var actor = shell.Player?.Name ?? "server console";
+            _adminLog.Add(LogType.Action, LogImpact.High, $"{actor} transferred safety deposit {summary}.");
+            shell.WriteLine($"Transferred {summary}.");
+        }
+        catch (Exception ex)
+        {
+            shell.WriteError($"Could not transfer box {boxId}. {ex.Message}");
+        }
+        finally
+        {
+            system.EndBoxOperation(boxId);
         }
     }
 }

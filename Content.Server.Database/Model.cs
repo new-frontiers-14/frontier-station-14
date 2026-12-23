@@ -1395,6 +1395,11 @@ namespace Content.Server.Database
         public DateTime PurchaseDate { get; set; }
 
         /// <summary>
+        /// Original amount paid in spesos. Null for boxes purchased before prices were recorded.
+        /// </summary>
+        public int? PurchasePrice { get; set; }
+
+        /// <summary>
         /// When the box was last withdrawn from the console. Null if currently stored in database.
         /// Used to track boxes that are "in the world" vs "safely stored".
         /// </summary>

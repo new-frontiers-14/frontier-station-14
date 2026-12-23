@@ -8,10 +8,10 @@ The [color=#44cc00]Safety Deposit Box System[/color] allows you to securely stor
     <GuideEntityEmbed Entity="SafetyDepositConsole"/>
   </Box>
   The [color=#44cc00]Safety Deposit Console[/color] is your interface for managing your deposit boxes. Located at Camelot and Caelestinius Central's shipyards, it allows you to:
-- [bold]Purchase[/bold] new safety deposit boxes
-- [bold]Deposit[/bold] boxes to store items in the database
-- [bold]Withdraw[/bold] stored boxes to retrieve your items
-- [bold]Reclaim[/bold] lost boxes that were never returned
+- [bold]Purchase[/bold] new safety deposit boxes,
+- [bold]Deposit[/bold] boxes to store items in the database,
+- [bold]Withdraw[/bold] stored boxes to retrieve your items,
+- [bold]Reclaim[/bold] lost boxes that were never returned.
 
 ## Box Sizes and Pricing
   <Box>
@@ -19,10 +19,11 @@ The [color=#44cc00]Safety Deposit Box System[/color] allows you to securely stor
     <GuideEntityEmbed Entity="SafetyDepositBoxMedium"/>
     <GuideEntityEmbed Entity="SafetyDepositBoxLarge"/>
   </Box>
-  Three box sizes are available, each with different storage capacity:
-- [bold]Small (2x2)[/bold] - $2,000,000
-- [bold]Medium (2x4)[/bold] - $3,500,000
-- [bold]Large (2x6)[/bold] - $5,000,000
+  Four box sizes are available, each with different storage capacity:
+- [bold]Standard (3x4)[/bold] - $4,200,000
+- [bold]Medium (4x4)[/bold] - $5,600,000
+- [bold]Large (4x6)[/bold] - $8,400,000
+- [bold]Heavy (6x6)[/bold] - $12,600,000
 
 The cost is deducted from your [color=#44cc00]bank account[/color] when you purchase a box.
 
@@ -30,9 +31,9 @@ The cost is deducted from your [color=#44cc00]bank account[/color] when you purc
 
 ### Purchasing a Box
 1. Access a [color=#44cc00]Safety Deposit Console[/color]
-2. Select the size you want (Small, Medium, or Large)
+2. Select the size you want (Standard, Medium, Large, or Heavy)
 3. The cost will be deducted from your bank account
-4. A physical box will spawn for you to use
+4. A physical box will be placed in your hands.
 
 ### Storing Items
 1. Place items inside your safety deposit box
@@ -53,27 +54,27 @@ The physical box will be consumed when deposited, but your items are now protect
 ## Box Status Indicators
 
 Your boxes can have several status indicators:
-- [color=#00ff00][bold]Stored[/bold][/color] - Box has items safely stored in the database
-- [color=#ffff00][bold]In World[/bold][/color] - Box was withdrawn recently (less than 7 days ago)
-- [color=#ff0000][bold]Lost (Empty)[/bold][/color] - Box was withdrawn over 7 days ago and never returned
+- [color=#00ff00][bold]Stored[/bold][/color] - Box has items safely stored in the database.
+- [color=#ffff00][bold]In Sector[/bold][/color] - Box was withdrawn recently (less than 7 days ago).
+- [color=#ff0000][bold]Lost (Empty)[/bold][/color] - Box was withdrawn over 7 days ago and never returned.
 
 ## Reclaiming Lost Boxes
 
-If you lost a box after withdrawing it (disconnected, round ended, etc.), and it shows as [color=#ff0000]"Lost (Empty)"[/color]:
-1. Access a [color=#44cc00]Safety Deposit Console[/color]
-2. Find the lost box in your list
-3. Click the [bold]Reclaim[/bold] button
-4. A new empty box with the same ID will be issued to you
+If you lost a box after withdrawing it, and it shows as [color=#ff0000]"Lost (Empty)"[/color]:
+1. Access a [color=#44cc00]Safety Deposit Console[/color].
+2. Find the lost box in your list.
+3. Click the [bold]Reclaim[/bold] button.
+4. A new empty box with the same ID will be issued to you.
 
 [color=#ff6600]Note:[/color] Reclaiming removes the old database record. Any items that were in the box when it was lost are gone permanently.
 
 ## Tips and Best Practices
 
-- [bold]Label your boxes[/bold] - Use a hand labeler to give your boxes nicknames for easy identification
-- [bold]Deposit before leaving[/bold] - Always re-deposit your boxes before ending your shift
-- [bold]Keep valuables safe[/bold] - Store important documents, rare items, or valuable equipment
-- [bold]Multiple boxes[/bold] - You can own multiple boxes to organize different types of items
-- [bold]ID cards can't be stored[/bold] - The system won't allow ID cards to be deposited for security reasons
+- [bold]Label your boxes[/bold] - Use a hand labeler to give your boxes nicknames for easy identification.
+- [bold]Deposit before leaving[/bold] - Always re-deposit your boxes before ending your shift.
+- [bold]Keep valuables safe[/bold] - Store important documents, rare items, or valuable equipment.
+- [bold]Multiple boxes[/bold] - You can own multiple boxes to organize different types of items.
+- [bold]ID cards can't be stored[/bold] - The system won't allow ID cards to be deposited for security reasons.
 
 ## Item Preservation
 
@@ -83,5 +84,5 @@ The safety deposit system preserves:
 - [bold]Stack counts[/bold] - The exact number of items in stacks
 - [bold]Box nicknames[/bold] - Custom labels on the boxes themselves
 
-Most items can be stored, but some sensitive items (like ID cards) are blacklisted for security reasons.
+Most items can be stored, but some sensitive items (like ID cards) are blacklisted for security reasons by Nanotrasen's policy.
 </Document>
