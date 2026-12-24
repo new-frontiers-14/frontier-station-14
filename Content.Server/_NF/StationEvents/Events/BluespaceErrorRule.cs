@@ -12,7 +12,6 @@ using Content.Server.StationEvents.Events;
 using Content.Shared._NF.Bank.BUI;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Salvage;
-using Robust.Server.GameObjects;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -23,22 +22,21 @@ namespace Content.Server._NF.StationEvents.Events;
 
 public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErrorRuleComponent>
 {
-    NanotrasenNameGenerator _nameGenerator = new();
-
-    [Dependency] private MapSystem _map = default!;
-    [Dependency] private SharedMapSystem _mapSystem = default!;
+    [Dependency] private BankSystem _bank = default!;
+    [Dependency] private DungeonSystem _dungeon = default!;
     [Dependency] private IPrototypeManager _protoManager = default!;
     [Dependency] private IRobustRandom _random = default!;
-    [Dependency] private DungeonSystem _dungeon = default!;
+    [Dependency] private LinkedLifecycleGridSystem _linkedLifecycleGrid = default!;
     [Dependency] private MapLoaderSystem _loader = default!;
     [Dependency] private MetaDataSystem _metadata = default!;
+    [Dependency] private PricingSystem _pricing = default!;
+    [Dependency] private SharedMapSystem _maps = default!;
+    [Dependency] private SharedSalvageSystem _salvage = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ShuttleSystem _shuttle = default!;
-    [Dependency] private PricingSystem _pricing = default!;
-    [Dependency] private LinkedLifecycleGridSystem _linkedLifecycleGrid = default!;
     [Dependency] private StationRenameWarpsSystems _renameWarps = default!;
-    [Dependency] private BankSystem _bank = default!;
-    [Dependency] private SharedSalvageSystem _salvage = default!;
+
+    private readonly NanotrasenNameGenerator _nameGenerator = new();
 
     public override void Initialize()
     {
@@ -49,13 +47,13 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
     {
         base.Started(uid, component, gameRule, args);
 
-        if (!_map.TryGetMap(GameTicker.DefaultMap, out var mapUid))
+        if (!_maps.TryGetMap(GameTicker.DefaultMap, out var mapUid))
             return;
 
         var spawnCoords = new EntityCoordinates(mapUid.Value, Vector2.Zero);
 
         // Spawn on a dummy map and try to FTL if possible, otherwise dump it.
-        _map.CreateMap(out var mapId);
+        _maps.CreateMap(out var mapId);
 
         foreach (var group in component.Groups.Values)
         {
@@ -157,7 +155,7 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
             }
         }
 
-        _map.DeleteMap(mapId);
+        _maps.DeleteMap(mapId);
     }
 
     private bool TryDungeonSpawn(EntityCoordinates spawnCoords, BluespaceErrorRuleComponent component, ref BluespaceDungeonSpawnGroup group, int i, out EntityUid spawned)
@@ -169,8 +167,8 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
             return false;
 
         // Enforce randomness with some round-robin-ish behaviour
-        int maxIndex = group.Protos.Count - (i % group.Protos.Count);
-        int index = _random.Next(maxIndex);
+        var maxIndex = group.Protos.Count - (i % group.Protos.Count);
+        var index = _random.Next(maxIndex);
         var dungeonProtoId = group.Protos[index];
         // Move selected item to the end of the list
         group.Protos.RemoveAt(index);
@@ -181,9 +179,9 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
             return false;
         }
 
-        _mapSystem.CreateMap(out var mapId);
+        _maps.CreateMap(out var mapId);
 
-        var spawnedGrid = _mapSystem.CreateGridEntity(mapId);
+        var spawnedGrid = _maps.CreateGridEntity(mapId);
 
         _transform.SetMapCoordinates(spawnedGrid, new MapCoordinates(Vector2.Zero, mapId));
         _dungeon.GenerateDungeon(dungeonProto, dungeonProtoId, spawnedGrid.Owner, spawnedGrid.Comp, Vector2i.Zero, _random.Next(), spawnCoords);
@@ -204,8 +202,8 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
         }
 
         // Enforce randomness with some round-robin-ish behaviour
-        int maxIndex = group.Paths.Count - (i % group.Paths.Count);
-        int index = _random.Next(maxIndex);
+        var maxIndex = group.Paths.Count - (i % group.Paths.Count);
+        var index = _random.Next(maxIndex);
         var path = group.Paths[index];
         // Move selected item to the end of the list
         group.Paths.RemoveAt(index);
@@ -242,7 +240,7 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
 
         foreach (var componentGridUid in component.GridsUid)
         {
-            if (!EntityManager.TryGetComponent<TransformComponent>(componentGridUid, out var gridTransform))
+            if (!TryComp(componentGridUid, out TransformComponent? gridTransform))
             {
                 Log.Error("bluespace error objective was missing transform component");
                 return;
@@ -305,10 +303,10 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
             }
         }
 
-        foreach (MapId mapId in component.MapsUid)
+        foreach (var mapId in component.MapsUid)
         {
-            if (_map.MapExists(mapId))
-                _map.DeleteMap(mapId);
+            if (_maps.MapExists(mapId))
+                _maps.DeleteMap(mapId);
         }
     }
 }

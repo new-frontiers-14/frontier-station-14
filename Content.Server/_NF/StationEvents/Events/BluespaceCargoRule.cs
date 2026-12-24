@@ -5,7 +5,6 @@ using Content.Shared.GameTicking.Components;
 using Content.Shared.Physics;
 using Content.Shared.Station.Components;
 using Content.Shared._NF.CCVar;
-using Robust.Server.GameObjects;
 using Robust.Shared.Configuration;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Physics.Components;
@@ -16,10 +15,10 @@ namespace Content.Server.StationEvents.Events;
 
 public sealed partial class BluespaceCargoRule : StationEventSystem<BluespaceCargoRuleComponent>
 {
-    [Dependency] private IConfigurationManager _configuration = default!;
     [Dependency] private AtmosphereSystem _atmosphere = default!;
+    [Dependency] private IConfigurationManager _configuration = default!;
     [Dependency] private IRobustRandom _random = default!;
-    [Dependency] private MapSystem _map = default!;
+    [Dependency] private SharedMapSystem _map = default!;
 
     protected override void Added(EntityUid uid, BluespaceCargoRuleComponent component, GameRuleComponent gameRule, GameRuleAddedEvent args)
     {
