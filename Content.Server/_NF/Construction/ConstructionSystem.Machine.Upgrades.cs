@@ -3,7 +3,6 @@ using Content.Server.Construction.Components;
 using Content.Shared.Construction.Components;
 using Content.Shared.Construction.Prototypes;
 using Content.Shared.Examine;
-using Content.Shared.Stacks;
 using Content.Shared.Verbs;
 using Robust.Shared.Utility;
 
@@ -105,10 +104,10 @@ public sealed partial class ConstructionSystem
         return output;
     }
 
-    public void RefreshParts(EntityUid uid, MachineComponent component)
+    public void RefreshParts(Entity<MachineComponent> machine)
     {
-        var parts = GetAllParts(component);
-        EntityManager.EventBus.RaiseLocalEvent(uid, new RefreshPartsEvent
+        var parts = GetAllParts(machine.Comp);
+        EntityManager.EventBus.RaiseLocalEvent(machine, new RefreshPartsEvent
         {
             Parts = parts,
             PartRatings = GetPartsRatings(parts),
