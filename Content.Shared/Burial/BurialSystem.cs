@@ -59,7 +59,7 @@ public sealed partial class BurialSystem : EntitySystem
                 return;
             }
 
-            if (_doAfterSystem.IsRunning(doAfterId))
+            if (_doAfterSystem.IsRunning(doAfterId)) // Frontier
                 StartDigging(uid, args.User, args.Used, component);
         }
         else

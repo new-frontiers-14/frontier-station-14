@@ -80,7 +80,7 @@ public sealed partial class EnvelopeSystem : EntitySystem
         };
 
         if (_doAfterSystem.TryStartDoAfter(doAfterEventArgs, out var doAfterId)
-            && _doAfterSystem.IsRunning(doAfterId))
+            && _doAfterSystem.IsRunning(doAfterId)) // Frontier
             ent.Comp.EnvelopeDoAfter = doAfterId;
     }
     private void OnDoAfter(Entity<EnvelopeComponent> ent, ref EnvelopeDoAfterEvent args)

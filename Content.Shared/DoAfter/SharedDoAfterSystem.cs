@@ -150,7 +150,7 @@ public abstract partial class SharedDoAfterSystem : EntitySystem
             return DoAfterStatus.Finished;
         }
 
-        if (!IsRunning(id, component))
+        if (!IsRunning(id, component)) // Frontier
             return DoAfterStatus.Finished;
 
         var tcs = new TaskCompletionSource<DoAfterStatus>();
