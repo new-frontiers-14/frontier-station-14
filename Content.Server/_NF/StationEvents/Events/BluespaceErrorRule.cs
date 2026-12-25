@@ -12,6 +12,7 @@ using Content.Server.StationEvents.Events;
 using Content.Shared._NF.Bank.BUI;
 using Content.Shared.GameTicking.Components;
 using Content.Shared.Salvage;
+using Robust.Server.GameObjects;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.Map;
 using Robust.Shared.Prototypes;
@@ -28,9 +29,9 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private LinkedLifecycleGridSystem _linkedLifecycleGrid = default!;
     [Dependency] private MapLoaderSystem _loader = default!;
+    [Dependency] private MapSystem _map = default!;
     [Dependency] private MetaDataSystem _metadata = default!;
     [Dependency] private PricingSystem _pricing = default!;
-    [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private SharedSalvageSystem _salvage = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ShuttleSystem _shuttle = default!;
@@ -47,13 +48,13 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
     {
         base.Started(uid, component, gameRule, args);
 
-        if (!_maps.TryGetMap(GameTicker.DefaultMap, out var mapUid))
+        if (!_map.TryGetMap(GameTicker.DefaultMap, out var mapUid))
             return;
 
         var spawnCoords = new EntityCoordinates(mapUid.Value, Vector2.Zero);
 
         // Spawn on a dummy map and try to FTL if possible, otherwise dump it.
-        _maps.CreateMap(out var mapId);
+        _map.CreateMap(out var mapId);
 
         foreach (var group in component.Groups.Values)
         {
@@ -123,7 +124,7 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
                     _metadata.SetEntityName(spawned, Loc.GetString(_random.Pick(group.NameLoc)));
 
                 }
-                else if (_protoManager.TryIndex(group.NameDataset, out var dataset))
+                else if (_protoManager.Resolve(group.NameDataset, out var dataset))
                 {
                     string gridName;
                     switch (group.NameDatasetType)
@@ -155,7 +156,7 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
             }
         }
 
-        _maps.DeleteMap(mapId);
+        _map.DeleteMap(mapId);
     }
 
     private bool TryDungeonSpawn(EntityCoordinates spawnCoords, BluespaceErrorRuleComponent component, ref BluespaceDungeonSpawnGroup group, int i, out EntityUid spawned)
@@ -174,14 +175,14 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
         group.Protos.RemoveAt(index);
         group.Protos.Add(dungeonProtoId);
 
-        if (!_protoManager.TryIndex(dungeonProtoId, out var dungeonProto))
+        if (!_protoManager.Resolve(dungeonProtoId, out var dungeonProto))
         {
             return false;
         }
 
-        _maps.CreateMap(out var mapId);
+        _map.CreateMap(out var mapId);
 
-        var spawnedGrid = _maps.CreateGridEntity(mapId);
+        var spawnedGrid = _map.CreateGridEntity(mapId);
 
         _transform.SetMapCoordinates(spawnedGrid, new MapCoordinates(Vector2.Zero, mapId));
         _dungeon.GenerateDungeon(dungeonProto, dungeonProtoId, spawnedGrid.Owner, spawnedGrid.Comp, Vector2i.Zero, _random.Next(), spawnCoords);
@@ -242,13 +243,13 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
         {
             if (!TryComp(componentGridUid, out TransformComponent? gridTransform))
             {
-                Log.Error("bluespace error objective was missing transform component");
+                Log.Error("Bluespace error objective was missing transform component.");
                 return;
             }
 
             if (gridTransform.GridUid is not EntityUid gridUid)
             {
-                Log.Error("bluespace error has no associated grid?");
+                Log.Error("Bluespace error has no associated grid?");
                 return;
             }
 
@@ -305,8 +306,8 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
 
         foreach (var mapId in component.MapsUid)
         {
-            if (_maps.MapExists(mapId))
-                _maps.DeleteMap(mapId);
+            if (_map.MapExists(mapId))
+                _map.DeleteMap(mapId);
         }
     }
 }
