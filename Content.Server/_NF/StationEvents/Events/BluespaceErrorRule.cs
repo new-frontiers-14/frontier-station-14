@@ -23,22 +23,21 @@ namespace Content.Server._NF.StationEvents.Events;
 
 public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErrorRuleComponent>
 {
-    NanotrasenNameGenerator _nameGenerator = new();
-
-    [Dependency] private MapSystem _map = default!;
-    [Dependency] private SharedMapSystem _mapSystem = default!;
+    [Dependency] private BankSystem _bank = default!;
+    [Dependency] private DungeonSystem _dungeon = default!;
     [Dependency] private IPrototypeManager _protoManager = default!;
     [Dependency] private IRobustRandom _random = default!;
-    [Dependency] private DungeonSystem _dungeon = default!;
+    [Dependency] private LinkedLifecycleGridSystem _linkedLifecycleGrid = default!;
     [Dependency] private MapLoaderSystem _loader = default!;
+    [Dependency] private MapSystem _map = default!;
     [Dependency] private MetaDataSystem _metadata = default!;
+    [Dependency] private PricingSystem _pricing = default!;
+    [Dependency] private SharedSalvageSystem _salvage = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
     [Dependency] private ShuttleSystem _shuttle = default!;
-    [Dependency] private PricingSystem _pricing = default!;
-    [Dependency] private LinkedLifecycleGridSystem _linkedLifecycleGrid = default!;
     [Dependency] private StationRenameWarpsSystems _renameWarps = default!;
-    [Dependency] private BankSystem _bank = default!;
-    [Dependency] private SharedSalvageSystem _salvage = default!;
+
+    private readonly NanotrasenNameGenerator _nameGenerator = new();
 
     public override void Initialize()
     {
@@ -125,7 +124,7 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
                     _metadata.SetEntityName(spawned, Loc.GetString(_random.Pick(group.NameLoc)));
 
                 }
-                else if (_protoManager.TryIndex(group.NameDataset, out var dataset))
+                else if (_protoManager.Resolve(group.NameDataset, out var dataset))
                 {
                     string gridName;
                     switch (group.NameDatasetType)
@@ -169,21 +168,21 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
             return false;
 
         // Enforce randomness with some round-robin-ish behaviour
-        int maxIndex = group.Protos.Count - (i % group.Protos.Count);
-        int index = _random.Next(maxIndex);
+        var maxIndex = group.Protos.Count - (i % group.Protos.Count);
+        var index = _random.Next(maxIndex);
         var dungeonProtoId = group.Protos[index];
         // Move selected item to the end of the list
         group.Protos.RemoveAt(index);
         group.Protos.Add(dungeonProtoId);
 
-        if (!_protoManager.TryIndex(dungeonProtoId, out var dungeonProto))
+        if (!_protoManager.Resolve(dungeonProtoId, out var dungeonProto))
         {
             return false;
         }
 
-        _mapSystem.CreateMap(out var mapId);
+        _map.CreateMap(out var mapId);
 
-        var spawnedGrid = _mapSystem.CreateGridEntity(mapId);
+        var spawnedGrid = _map.CreateGridEntity(mapId);
 
         _transform.SetMapCoordinates(spawnedGrid, new MapCoordinates(Vector2.Zero, mapId));
         _dungeon.GenerateDungeon(dungeonProto, dungeonProtoId, spawnedGrid.Owner, spawnedGrid.Comp, Vector2i.Zero, _random.Next(), spawnCoords);
@@ -204,8 +203,8 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
         }
 
         // Enforce randomness with some round-robin-ish behaviour
-        int maxIndex = group.Paths.Count - (i % group.Paths.Count);
-        int index = _random.Next(maxIndex);
+        var maxIndex = group.Paths.Count - (i % group.Paths.Count);
+        var index = _random.Next(maxIndex);
         var path = group.Paths[index];
         // Move selected item to the end of the list
         group.Paths.RemoveAt(index);
@@ -242,15 +241,15 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
 
         foreach (var componentGridUid in component.GridsUid)
         {
-            if (!EntityManager.TryGetComponent<TransformComponent>(componentGridUid, out var gridTransform))
+            if (!TryComp(componentGridUid, out TransformComponent? gridTransform))
             {
-                Log.Error("bluespace error objective was missing transform component");
+                Log.Error("Bluespace error objective was missing transform component.");
                 return;
             }
 
             if (gridTransform.GridUid is not EntityUid gridUid)
             {
-                Log.Error("bluespace error has no associated grid?");
+                Log.Error("Bluespace error has no associated grid?");
                 return;
             }
 
@@ -305,7 +304,7 @@ public sealed partial class BluespaceErrorRule : StationEventSystem<BluespaceErr
             }
         }
 
-        foreach (MapId mapId in component.MapsUid)
+        foreach (var mapId in component.MapsUid)
         {
             if (_map.MapExists(mapId))
                 _map.DeleteMap(mapId);
