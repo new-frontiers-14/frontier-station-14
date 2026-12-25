@@ -79,7 +79,8 @@ public sealed partial class EnvelopeSystem : EntitySystem
             DistanceThreshold = 1.0f,
         };
 
-        if (_doAfterSystem.TryStartDoAfter(doAfterEventArgs, out var doAfterId))
+        if (_doAfterSystem.TryStartDoAfter(doAfterEventArgs, out var doAfterId)
+            && _doAfterSystem.IsRunning(doAfterId))
             ent.Comp.EnvelopeDoAfter = doAfterId;
     }
     private void OnDoAfter(Entity<EnvelopeComponent> ent, ref EnvelopeDoAfterEvent args)

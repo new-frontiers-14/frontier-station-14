@@ -53,14 +53,14 @@ public sealed partial class BurialSystem : EntitySystem
             if (component.Stream == null)
                 component.Stream = _audioSystem.PlayPredicted(component.DigSound, uid, args.User)?.Entity;
 
-            if (!_doAfterSystem.TryStartDoAfter(doAfterEventArgs))
+            if (!_doAfterSystem.TryStartDoAfter(doAfterEventArgs, out var doAfterId))
             {
                 _audioSystem.Stop(component.Stream);
                 return;
             }
 
-
-            StartDigging(uid, args.User, args.Used, component);
+            if (_doAfterSystem.IsRunning(doAfterId))
+                StartDigging(uid, args.User, args.Used, component);
         }
         else
         {
