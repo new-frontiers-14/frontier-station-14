@@ -171,8 +171,7 @@ public sealed partial class FancyResearchConsoleMenu : FancyWindow
 
             if (!boundsSet)
             {
-                bounds.BottomLeft = position;
-                bounds.TopRight = position;
+                bounds = new Box2i(position, position);
                 boundsSet = true;
             }
             else
