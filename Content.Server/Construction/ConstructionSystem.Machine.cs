@@ -1,7 +1,4 @@
-using System.Linq; // Frontier
-using Content.Server._NF.BindToStation; // Frontier
 using Content.Server.Construction.Components;
-using Content.Server.Station.Systems; // Frontier
 using Content.Shared._NF.BindToStation; // Frontier
 using Content.Shared.Construction.Components;
 using Content.Shared.Construction.Prototypes;
@@ -14,7 +11,7 @@ namespace Content.Server.Construction;
 
 public sealed partial class ConstructionSystem
 {
-    [Dependency] private readonly IPrototypeManager _prototypeManager = default!; // Frontier
+    [Dependency] private IPrototypeManager _prototypeManager = default!; // Frontier
 
     private void InitializeMachines()
     {
@@ -39,7 +36,7 @@ public sealed partial class ConstructionSystem
     private void OnMachineMapInit(EntityUid uid, MachineComponent component, MapInitEvent args)
     {
         CreateBoardAndStockParts(uid, component);
-        RefreshParts(uid, component); // Frontier: get initial upgrade values
+        RefreshParts((uid, component)); // Frontier: get initial upgrade values
     }
 
     private void CreateBoardAndStockParts(EntityUid uid, MachineComponent component)
