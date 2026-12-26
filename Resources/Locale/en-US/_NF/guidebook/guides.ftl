@@ -48,7 +48,6 @@ guide-entry-expedition-syndicate-naval-forces = Syndicate Naval Forces
 guide-entry-expedition-xenos = Xenos
 
 # Civilian Shipyard entries
-guide-entry-shipyard-adder = Adder
 guide-entry-shipyard-ambition = Ambition
 guide-entry-shipyard-backpacker = Backpacker
 guide-entry-shipyard-balena = Balena
@@ -99,6 +98,7 @@ guide-entry-shipyard-skipper = Skipper
 guide-entry-shipyard-spectre = Spectre
 guide-entry-shipyard-stellaris = Stellaris
 guide-entry-shipyard-surveyor = Surveyor
+guide-entry-shipyard-swordfish = Swordfish
 guide-entry-shipyard-vagabond = Vagabond
 
 # Medical Shipyard entries
