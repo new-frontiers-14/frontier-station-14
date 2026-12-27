@@ -47,6 +47,7 @@ The table below lists all Namespaces (along with the Nyanotrasen subdirectory) i
 | `_RMC14` | RMC-14 | https://github.com/RMC-14/RMC-14 | MIT |
 | `_Starlight` | Starlight | https://github.com/ss14Starlight/space-station-14 | MIT (Modified) |
 (https://github.com/ss14Starlight/space-station-14/blob/starlight-dev/LICENSE-Starlight.TXT)
+| `_Triad` | Triad | https://github.com/Triad-Sector-org/Triad_Sector | AGPL 3.0 |
 
 Additional repositories with ported code without Namespaces (denoted by comments) are listed below.
 
