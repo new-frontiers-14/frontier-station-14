@@ -64,11 +64,9 @@ namespace Content.Client.IoC
             collection.Register<PlayerRateLimitManager>();
             collection.Register<SharedPlayerRateLimitManager, PlayerRateLimitManager>();
             collection.Register<TitleWindowManager>();
-            // Harmony Queue Start
-            collection.Register<JoinQueueManager>();
-            // Harmony Queue End
             collection.Register<ClientsidePlaytimeTrackingManager>();
-            collection.Register<IGlobalWhitelistCheck, GlobalWhitelistCheck>(); //Frontier
+            collection.Register<IGlobalWhitelistCheck, GlobalWhitelistCheck>(); // Frontier
+            collection.Register<JoinQueueManager>(); // Harmony Queue
         }
     }
 }
