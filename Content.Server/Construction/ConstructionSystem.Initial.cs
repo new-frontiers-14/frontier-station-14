@@ -1,6 +1,5 @@
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using Content.Server.Construction.Components;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Construction;
@@ -39,12 +38,25 @@ namespace Content.Server.Construction
         // --- YOU HAVE BEEN WARNED! AAAH! ---
 
         private readonly Dictionary<ICommonSession, HashSet<int>> _beingBuilt = new();
+        // Frontier: Event Callback dictionary
+        private readonly Dictionary<int, Action<InitialConstructionDoAfterEvent>> _initialConCallbacks = new();
+        private int _nextCallbackId;
+        // End Frontier
 
         private void InitializeInitial()
         {
             SubscribeNetworkEvent<TryStartStructureConstructionMessage>(HandleStartStructureConstruction);
             SubscribeNetworkEvent<TryStartItemConstructionMessage>(HandleStartItemConstruction);
+            SubscribeLocalEvent<InitialConstructionDoAfterEvent>(OnDoAfter); // Frontier
         }
+
+        // Frontier: Each callback runs once
+        private void OnDoAfter(InitialConstructionDoAfterEvent args)
+        {
+            if (_initialConCallbacks.Remove(args.ConstructionId, out var callback))
+                callback(args);
+        }
+        // End Frontier
 
         // LEGACY CODE. See warning at the top of the file!
         private IEnumerable<EntityUid> EnumerateNearby(EntityUid user)
@@ -93,13 +105,14 @@ namespace Content.Server.Construction
         }
 
         // LEGACY CODE. See warning at the top of the file!
-        private async Task<EntityUid?> Construct(
+        private bool Construct(
             EntityUid user,
             string materialContainer,
             ConstructionGraphPrototype graph,
             ConstructionGraphEdge edge,
             ConstructionGraphNode targetNode,
             EntityCoordinates coords,
+            Action<EntityUid?> completed, // Frontier
             Angle angle = default)
         {
             // We need a place to hold our construction items!
@@ -108,7 +121,7 @@ namespace Content.Server.Construction
             if (existed)
             {
                 _popup.PopupEntity(Loc.GetString("construction-system-construct-cannot-start-another-construction"), user, user);
-                return null;
+                return false;
             }
 
             var containers = new Dictionary<string, Container>();
@@ -282,11 +295,17 @@ namespace Content.Server.Construction
             {
                 _popup.PopupEntity(Loc.GetString("construction-system-construct-no-materials"), user, user);
                 FailCleanup();
-                return null;
+                return false;
             }
 
-            var doAfterArgs = new DoAfterArgs(EntityManager, user, doAfterTime, new AwaitedDoAfterEvent(), null)
+            // Frontier
+            var conKey = _nextCallbackId++;
+            while (_initialConCallbacks.ContainsKey(conKey))
+                conKey = _nextCallbackId++;
+
+            var doAfterArgs = new DoAfterArgs(EntityManager, user, doAfterTime, new InitialConstructionDoAfterEvent(conKey), null)
             {
+                Broadcast = true, // Frontier
                 BreakOnDamage = true,
                 BreakOnMove = true,
                 NeedHand = false,
@@ -295,66 +314,83 @@ namespace Content.Server.Construction
                 BlockDuplicate = false,
             };
 
-            if (await _doAfterSystem.WaitDoAfter(doAfterArgs) == DoAfterStatus.Cancelled)
+            // Frontier: Before starting doafter
+            _initialConCallbacks.Add(conKey, args =>
             {
+                if (args.Cancelled)
+                {
+                    FailCleanup();
+                    completed(null);
+                    return;
+                }
+
+                var newEntityProto = graph.Nodes[edge.Target].Entity.GetId(null, user, new(EntityManager));
+                var newEntity = SpawnAttachedTo(newEntityProto, coords, rotation: angle);
+
+                if (!TryComp(newEntity, out ConstructionComponent? construction))
+                {
+                    Log.Error($"Initial construction does not have a valid target entity! It is missing a ConstructionComponent.\nGraph: {graph.ID}, Initial Target: {edge.Target}, Ent. Prototype: {newEntityProto}\nCreated Entity {ToPrettyString(newEntity)} will be deleted.");
+                    Del(newEntity);
+                    FailCleanup();
+                    completed(null);
+                    return;
+                }
+
+                // We attempt to set the pathfinding target.
+                SetPathfindingTarget(newEntity, targetNode.Name, construction);
+
+                // We preserve the containers...
+                foreach (var (name, cont) in containers)
+                {
+                    var newCont = _container.EnsureContainer<Container>(newEntity, name);
+
+                    foreach (var entity in cont.ContainedEntities.ToArray())
+                    {
+                        _container.Remove(entity, cont, reparent: false, force: true);
+                        _container.Insert(entity, newCont);
+                    }
+                }
+
+                // We now get rid of all them.
+                ShutdownContainers();
+
+                // We have step completed steps!
+                foreach (var step in steps)
+                {
+                    foreach (var action in step.Completed)
+                    {
+                        action.PerformAction(newEntity, user, EntityManager);
+                    }
+                }
+
+                // And we also have edge completed effects!
+                foreach (var action in edge.Completed)
+                {
+                    action.PerformAction(newEntity, user, EntityManager);
+                }
+
+                completed(newEntity);
+            });
+
+            // Frontier: If the start fails
+            if (!_doAfterSystem.TryStartDoAfter(doAfterArgs))
+            {
+                _initialConCallbacks.Remove(conKey);
                 FailCleanup();
-                return null;
+                return false;
             }
 
-            var newEntityProto = graph.Nodes[edge.Target].Entity.GetId(null, user, new(EntityManager));
-            var newEntity = SpawnAttachedTo(newEntityProto, coords, rotation: angle);
-
-            if (!TryComp(newEntity, out ConstructionComponent? construction))
-            {
-                Log.Error($"Initial construction does not have a valid target entity! It is missing a ConstructionComponent.\nGraph: {graph.ID}, Initial Target: {edge.Target}, Ent. Prototype: {newEntityProto}\nCreated Entity {ToPrettyString(newEntity)} will be deleted.");
-                Del(newEntity); // Screw you, make proper construction graphs.
-                return null;
-            }
-
-            // We attempt to set the pathfinding target.
-            SetPathfindingTarget(newEntity, targetNode.Name, construction);
-
-            // We preserve the containers...
-            foreach (var (name, cont) in containers)
-            {
-                var newCont = _container.EnsureContainer<Container>(newEntity, name);
-
-                foreach (var entity in cont.ContainedEntities.ToArray())
-                {
-                    _container.Remove(entity, cont, reparent: false, force: true);
-                    _container.Insert(entity, newCont);
-                }
-            }
-
-            // We now get rid of all them.
-            ShutdownContainers();
-
-            // We have step completed steps!
-            foreach (var step in steps)
-            {
-                foreach (var completed in step.Completed)
-                {
-                    completed.PerformAction(newEntity, user, EntityManager);
-                }
-            }
-
-            // And we also have edge completed effects!
-            foreach (var completed in edge.Completed)
-            {
-                completed.PerformAction(newEntity, user, EntityManager);
-            }
-
-            return newEntity;
+            return true;
         }
 
-        private async void HandleStartItemConstruction(TryStartItemConstructionMessage ev, EntitySessionEventArgs args)
+        private void HandleStartItemConstruction(TryStartItemConstructionMessage ev, EntitySessionEventArgs args)
         {
             if (args.SenderSession.AttachedEntity is {Valid: true} user)
-                await TryStartItemConstruction(ev.PrototypeName, user);
+                TryStartItemConstruction(ev.PrototypeName, user);
         }
 
         // LEGACY CODE. See warning at the top of the file!
-        public async Task<bool> TryStartItemConstruction(string prototype, EntityUid user)
+        public bool TryStartItemConstruction(string prototype, EntityUid user)
         {
             if (!PrototypeManager.TryIndex(prototype, out ConstructionPrototype? constructionPrototype))
             {
@@ -417,23 +453,27 @@ namespace Content.Server.Construction
                 }
             }
 
-            if (await Construct(
+            // Frontier
+            return Construct(
                     user,
                     "item_construction",
                     constructionGraph,
                     edge,
                     targetNode,
-                    Transform(user).Coordinates) is not { Valid: true } item)
-                return false;
+                    Transform(user).Coordinates,
+                    item =>
+                    {
+                        if (item is not { Valid: true } validItem)
+                            return;
 
-            // Just in case this is a stack, attempt to merge it. If it isn't a stack, this will just normally pick up
-            // or drop the item as normal.
-            _stackSystem.TryMergeToHands(item, user);
-            return true;
+                        // Just in case this is a stack, attempt to merge it. If it isn't a stack, this will just normally pick up
+                        // or drop the item as normal.
+                        _stackSystem.TryMergeToHands(validItem, user);
+                    });
         }
 
         // LEGACY CODE. See warning at the top of the file!
-        private async void HandleStartStructureConstruction(TryStartStructureConstructionMessage ev, EntitySessionEventArgs args)
+        private void HandleStartStructureConstruction(TryStartStructureConstructionMessage ev, EntitySessionEventArgs args)
         {
             if (!PrototypeManager.TryIndex(ev.PrototypeName, out ConstructionPrototype? constructionPrototype))
             {
@@ -558,21 +598,29 @@ namespace Content.Server.Construction
                 return;
             }
 
-            if (await Construct(user,
+            // Frontier
+            if (!Construct(user,
                     (ev.Ack + constructionPrototype.GetHashCode()).ToString(),
                     constructionGraph,
                     edge,
                     targetNode,
                     GetCoordinates(ev.Location),
-                    constructionPrototype.CanRotate ? ev.Angle : Angle.Zero) is not {Valid: true} structure)
+                    structure =>
+                    {
+                        if (structure is not {Valid: true} validStructure)
+                        {
+                            Cleanup();
+                            return;
+                        }
+
+                        RaiseNetworkEvent(new AckStructureConstructionMessage(ev.Ack, GetNetEntity(validStructure)));
+                        _adminLogger.Add(LogType.Construction, LogImpact.Low, $"{ToPrettyString(user):player} has turned a {ev.PrototypeName} construction ghost into {ToPrettyString(validStructure)} at {Transform(validStructure).Coordinates}");
+                        Cleanup();
+                    },
+                    constructionPrototype.CanRotate ? ev.Angle : Angle.Zero))
             {
                 Cleanup();
-                return;
             }
-
-            RaiseNetworkEvent(new AckStructureConstructionMessage(ev.Ack, GetNetEntity(structure)));
-            _adminLogger.Add(LogType.Construction, LogImpact.Low, $"{ToPrettyString(user):player} has turned a {ev.PrototypeName} construction ghost into {ToPrettyString(structure)} at {Transform(structure).Coordinates}");
-            Cleanup();
         }
     }
 }

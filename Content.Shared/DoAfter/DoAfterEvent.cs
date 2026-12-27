@@ -62,13 +62,6 @@ public abstract partial class SimpleDoAfterEvent : DoAfterEvent
     public override DoAfterEvent Clone() => this;
 }
 
-// Placeholder for obsolete async do afters
-[Serializable, NetSerializable]
-[Obsolete("Dont use async DoAfters")]
-public sealed partial class AwaitedDoAfterEvent : SimpleDoAfterEvent
-{
-}
-
 /// <summary>
 ///     This event will optionally get raised every tick while a do-after is in progress to check whether the do-after
 ///     should be canceled.

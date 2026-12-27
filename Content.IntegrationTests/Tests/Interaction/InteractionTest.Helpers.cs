@@ -60,28 +60,17 @@ public abstract partial class InteractionTest
     {
         Assert.That(ProtoMan.Index<ConstructionPrototype>(prototype).Type, Is.EqualTo(ConstructionType.Item));
 
-        // Please someone purge async construction code
-        Task<bool> task = default!;
+        var started = false;
         await Server.WaitPost(() =>
         {
-            task = SConstruction.TryStartItemConstruction(prototype, SEntMan.GetEntity(Player));
+            started = SConstruction.TryStartItemConstruction(prototype, SEntMan.GetEntity(Player));
         });
 
-        Task? tickTask = null;
-        while (!task.IsCompleted)
-        {
-            tickTask = Pair.RunTicksSync(1);
-            await Task.WhenAny(task, tickTask);
-        }
-
-        if (tickTask != null)
-            await tickTask;
-
-#pragma warning disable RA0004
-        Assert.That(task.Result, Is.EqualTo(shouldSucceed));
-#pragma warning restore RA0004
-
-        await RunTicks(5);
+        Assert.That(started, Is.EqualTo(shouldSucceed));
+        if (started && ActiveDoAfters.Any())
+            await AwaitDoAfters();
+        else
+            await RunTicks(5);
     }
 
     /// <summary>
