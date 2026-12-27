@@ -1,5 +1,5 @@
 - type: entity
-  parent: CrayonRainbow
+  parent: CrayonInfinite
   id: CrayonMagic
   name: magic crayon
   description: Specially blended with bluespace crystals and certified non-toxic.
@@ -14,8 +14,10 @@
     tags:
     - Write
     - Crayon
-  - type: Crayon
-    capacity: 2147483647 # int.MaxValue, infinite charges
+  - type: LimitedCharges
+    maxCharges: 1000000
+  - type: AutoRecharge
+    rechargeDuration: 2
   - type: FlavorProfile
     flavors:
     - chewy

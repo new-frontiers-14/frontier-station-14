@@ -4,6 +4,7 @@ using Content.Client.Stylesheets;
 using Content.Shared.Charges.Components;
 using Content.Shared.Charges.Systems;
 using Content.Shared.Crayon;
+using Content.Shared.Paper; // Frontier (StampComponent)
 using Robust.Client.UserInterface;
 using Robust.Client.UserInterface.Controls;
 using Robust.Shared.Timing;
@@ -19,13 +20,6 @@ public sealed partial class CrayonSystem : SharedCrayonSystem
     {
         base.Initialize();
         Subs.ItemStatus<CrayonComponent>(ent => new StatusControl(ent, _charges, _entityManager));
-
-        // Frontier: ensure signature colour is consistent
-        /*if (TryComp<StampComponent>(uid, out var stamp))
-        {
-            stamp.StampedColor = state.Color;
-        }*/
-        // End Frontier
     }
 
     private sealed class StatusControl : Control
@@ -35,28 +29,33 @@ public sealed partial class CrayonSystem : SharedCrayonSystem
         private readonly RichTextLabel _label;
         private readonly int _capacity;
 
-        public StatusControl(Entity<CrayonComponent> crayon, SharedChargesSystem charges, EntityManager entityManage)
+        public StatusControl(Entity<CrayonComponent> crayon, SharedChargesSystem charges, EntityManager entityManager)
         {
             _crayon = crayon;
             _charges = charges;
-            _capacity = entityManage.GetComponent<LimitedChargesComponent>(_crayon.Owner).MaxCharges;
+            _capacity = entityManager.GetComponent<LimitedChargesComponent>(_crayon.Owner).MaxCharges;
             _label = new RichTextLabel { StyleClasses = { StyleClass.ItemStatus } };
             AddChild(_label);
+
+            // Frontier: ensure signature colour is consistent
+            if (entityManager.TryGetComponent<StampComponent>(_crayon.Owner, out var stamp))
+                stamp.StampedColor = crayon.Comp.Color;
+            // End Frontier
         }
 
         protected override void FrameUpdate(FrameEventArgs args)
         {
             base.FrameUpdate(args);
 
-            // Frontier: unlimited crayon
-            /*if (_crayon.Comp..Capacity == int.MaxValue)
+            // Frontier: magic crayon (nearly unlimited charges)
+            if (_capacity >= 1000000)
             {
                 _label.SetMarkup(Robust.Shared.Localization.Loc.GetString("crayon-drawing-label-unlimited",
-                    ("color", _parent.Color),
-                    ("state", _parent.SelectedState)));
+                    ("color", _crayon.Comp.Color),
+                    ("state", _crayon.Comp.SelectedState)));
                 return;
             }
-            // End Frontier*/
+            // End Frontier
 
             _label.SetMarkup(Robust.Shared.Localization.Loc.GetString("crayon-drawing-label",
                 ("color", _crayon.Comp.Color),

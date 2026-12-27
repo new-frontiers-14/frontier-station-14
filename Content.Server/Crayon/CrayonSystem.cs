@@ -9,7 +9,7 @@ using Content.Shared.Database;
 using Content.Shared.Decals;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
-using Content.Shared.Paper; // Frontier
+using Content.Shared.Paper; // Frontier (StampComponent)
 using Content.Shared.Nutrition.EntitySystems;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio;
@@ -78,15 +78,6 @@ public sealed partial class CrayonSystem : SharedCrayonSystem
         if (component.UseSound != null)
             _audio.PlayPvs(component.UseSound, uid, AudioParams.Default.WithVariation(0.125f));
 
-        // Frontier: check if crayon is infinite
-        /*if (component.Charges != int.MaxValue)
-        {
-            // Decrease "Ammo"
-            component.Charges--;
-            Dirty(uid, component);
-        }*/
-        // End Frontier
-
         _charges.TryUseCharge(uid);
 
         _adminLogger.Add(LogType.CrayonDraw, LogImpact.Low, $"{ToPrettyString(args.User):user} drew a {component.Color:color} {component.SelectedState}");
@@ -133,10 +124,8 @@ public sealed partial class CrayonSystem : SharedCrayonSystem
         Dirty(uid, component);
 
         // Frontier: ensure signature colour is consistent
-        /*if (TryComp<StampComponent>(uid, out var stamp))
-        {
+        if (TryComp<StampComponent>(uid, out var stamp))
             stamp.StampedColor = args.Color;
-        }*/
         // End Frontier
     }
 
