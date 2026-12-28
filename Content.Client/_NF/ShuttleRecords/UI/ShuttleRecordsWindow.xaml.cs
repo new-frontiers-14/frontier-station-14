@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using Content.Client.Stylesheets;
 using Content.Client.UserInterface.Controls;
 using Content.Shared._NF.ShuttleRecords;
@@ -166,7 +166,7 @@ public sealed partial class ShuttleRecordsWindow : FancyWindow
             if (ButtonResetOn is null)
             {
                 ButtonResetOn = _gameTiming.CurTime.Add(TimeSpan.FromSeconds(3));
-                control.CopyDeedButton.AddStyleClass(StyleBase.ButtonCaution);
+                control.CopyDeedButton.AddStyleClass(StyleClass.Negative);
                 control.CopyDeedButtonLabel.Text = Loc.GetString("shuttle-records-transaction-confirm");
                 return;
             }

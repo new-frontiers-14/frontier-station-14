@@ -37,7 +37,7 @@ public sealed partial class AtmosOptionButton : OptionButton
             size: 12);
 
         Stylesheet = new Stylesheet(
-            _stylesheetManager.SheetNano.Rules.Concat([
+            _stylesheetManager.SheetNanotrasen.Rules.Concat([
                     new StyleRule(new SelectorElement(typeof(Label), null, null, null),
                     [
                         new StyleProperty(Label.StylePropertyFont, notoSansFont),
