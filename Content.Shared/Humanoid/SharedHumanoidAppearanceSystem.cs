@@ -431,8 +431,8 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
         if (!skipPseudoItem)
         {
             if (TryComp(uid, out PseudoItemWhitelistComponent? pseudoWLComp)
-                && scale < pseudoWLComp.MaxProfileScale
-                && scale > pseudoWLComp.MinProfileScale
+                && scale <= pseudoWLComp.MaxProfileScale
+                && scale >= pseudoWLComp.MinProfileScale
             )
             {
                 var pseudoItemComp = EnsureComp<PseudoItemComponent>(uid);
