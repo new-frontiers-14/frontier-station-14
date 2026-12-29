@@ -108,10 +108,7 @@
                                     <Slider HorizontalExpand="True" Name="SizePicker" MinValue="0.8" MaxValue="1.2" Value="1" />
                                 </BoxContainer>
                                 <BoxContainer Name="SizePseudoItemContainer" Margin="10 5 0 0" SeparationOverride="10" Orientation="Horizontal">
-                                    <TextureButton Scale="0.3 0.3"
-                                                   VerticalAlignment="Center"
-                                                   ToolTip="{Loc 'humanoid-profile-editor-scale-item-info'}"
-                                                   StyleClasses="SpeciesInfoDefault"/>
+                                    <CheckBox Name="SizePseudoItemValid" Disabled="true" MuteSounds="true" Margin="0 0 0 0" />
                                     <BoxContainer Name="SizePseudoItemMinContainer" SeparationOverride="5" Orientation="Horizontal">
                                         <Label Text="{Loc 'humanoid-profile-editor-scale-item-min'}" />
                                         <Label Text="nubmert" Name="SizePseudoItemMin" />
@@ -120,6 +117,10 @@
                                         <Label Text="{Loc 'humanoid-profile-editor-scale-item-max'}" />
                                         <Label Text="nubmert" Name="SizePseudoItemMax" />
                                     </BoxContainer>
+                                    <TextureButton Scale="0.3 0.3"
+                                                   VerticalAlignment="Center"
+                                                   ToolTip="{Loc 'humanoid-profile-editor-scale-item-info'}"
+                                                   StyleClasses="SpeciesInfoDefault"/>
                                 </BoxContainer>
                             </BoxContainer>
                             <!-- End Frontier -->

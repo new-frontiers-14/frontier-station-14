@@ -94,6 +94,11 @@ namespace Content.Client.Lobby.UI
         /// </summary>
         public HumanoidCharacterProfile? Profile;
 
+        // Frontier: Size slider pseudoitem bounds
+        private float _pseudoItemMax = 0;
+        private float _pseudoItemMin = 0;
+        // End Frontier
+
         private List<SpeciesPrototype> _species = new();
 
         private List<(string, RequirementsSelector)> _jobPriorities = new();
@@ -262,6 +267,8 @@ namespace Content.Client.Lobby.UI
             SizeEdit.OnTextEntered += _ => { SizeEdit.ReleaseKeyboardFocus(); };
 
             SizeEdit.IsValid = args => float.TryParse(args, out var _);
+
+            SizePseudoItemValid.Label.Visible = false;
 
             RefreshSizePicker();
 
@@ -1313,6 +1320,9 @@ namespace Content.Client.Lobby.UI
 
             newScale = Math.Clamp(newScale, SizePicker.MinValue, SizePicker.MaxValue);
 
+            if (SizePseudoItemContainer.Visible)
+                SizePseudoItemValid.SetClickPressed(newScale <= _pseudoItemMax && newScale >= _pseudoItemMin);
+
             if (doEvent)
             {
                 SizeEdit.Text = newScale.ToString("N2");
@@ -1669,13 +1679,16 @@ namespace Content.Client.Lobby.UI
 
                 if (humanoidProto.Components.TryGetComponent(_entManager.ComponentFactory, out PseudoItemWhitelistComponent? pseudoItemComp))
                 {
-                    SizePseudoItemMaxContainer.Visible = pseudoItemComp.MaxProfileScale < speciesProto.MaxSize;
-                    if (SizePseudoItemMaxContainer.Visible)
-                        SizePseudoItemMax.Text = pseudoItemComp.MaxProfileScale.ToString();
+                    _pseudoItemMax = pseudoItemComp.MaxProfileScale;
+                    _pseudoItemMin = pseudoItemComp.MinProfileScale;
 
-                    SizePseudoItemMinContainer.Visible = pseudoItemComp.MinProfileScale > speciesProto.MinSize;
+                    SizePseudoItemMaxContainer.Visible = _pseudoItemMax < speciesProto.MaxSize;
+                    if (SizePseudoItemMaxContainer.Visible)
+                        SizePseudoItemMax.Text = _pseudoItemMax.ToString();
+
+                    SizePseudoItemMinContainer.Visible = _pseudoItemMin > speciesProto.MinSize;
                     if (SizePseudoItemMinContainer.Visible)
-                        SizePseudoItemMin.Text = pseudoItemComp.MinProfileScale.ToString();
+                        SizePseudoItemMin.Text = _pseudoItemMin.ToString();
 
                     // would be silly to show a hint with no bounds displayed, now wouldn't it?
                     SizePseudoItemContainer.Visible = SizePseudoItemMaxContainer.Visible || SizePseudoItemMinContainer.Visible;
