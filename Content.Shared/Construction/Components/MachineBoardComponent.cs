@@ -44,7 +44,7 @@ public sealed partial class MachineBoardComponent : Component
 
     /// Mono - sets the framesize this board can go into
     [DataField]
-    public string? FrameSize = null;
+    public MachineFrameSize FrameSize = MachineFrameSize.Machine1x1; // Frontier: string?<MachineFrameSize
     /// End Mono
 }
 
