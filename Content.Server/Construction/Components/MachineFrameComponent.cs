@@ -48,7 +48,7 @@ namespace Content.Server.Construction.Components
 
         // Mono - sets the framesize of boards it accepts.
         [DataField]
-        public string? FrameSize = null;
+        public MachineFrameSize FrameSize = MachineFrameSize.Machine1x1; // Frontier: string?<MachineFrameSize
         // End Mono
     }
 }

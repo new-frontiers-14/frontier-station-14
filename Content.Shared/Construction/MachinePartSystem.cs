@@ -69,6 +69,20 @@ namespace Content.Shared.Construction
                 }
                 // End Frontier
             }
+
+            // Frontier: examinable machine board sizes
+            var sizeId = component.FrameSize switch
+            {
+                MachineFrameSize.Machine1x1 => "nf-machine-board-size-1x1",
+                MachineFrameSize.Machine2x1 => "nf-machine-board-size-2x1",
+                MachineFrameSize.Machine2x2 => "nf-machine-board-size-2x2",
+                MachineFrameSize.Machine3x2 => "nf-machine-board-size-3x2",
+                MachineFrameSize.Machine3x3 => "nf-machine-board-size-3x3",
+                _ => "nf-machine-board-size-unknown",
+            };
+            args.PushMarkup(Loc.GetString("nf-machine-board-component-on-examine-size-label",
+                ("size", Loc.GetString(sizeId))));
+            // End Frontier: examinable machine board sizes
         }
 
         // Frontier: restore upgradeable machine parts
