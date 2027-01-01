@@ -199,7 +199,7 @@ public sealed partial class SafetyDepositConsoleWindow : FancyWindow
                 }
                 else
                 {
-                    statusText = Loc.GetString("safety-deposit-console-box-in-sector"); // Frontier: Distringuishes box if it's inside the sector than world.
+                    statusText = Loc.GetString("safety-deposit-console-box-in-world");
                     statusColor = Color.Yellow;
                 }
 

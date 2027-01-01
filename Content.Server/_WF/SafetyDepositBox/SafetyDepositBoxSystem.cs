@@ -21,6 +21,7 @@ using Content.Shared.Chemistry.EntitySystems;
 using Content.Shared.Chemistry.Reagent; // Frontier: Checks reagents in deposit boxes.
 using Content.Shared.Contraband;
 using Content.Shared.Database;
+using Content.Shared.FixedPoint; // Frontier: Max Reagent count
 using Content.Shared.Storage;
 using Content.Shared.Storage.EntitySystems;
 using Content.Shared.Containers.ItemSlots;
@@ -519,9 +520,12 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
     // Frontier: Adds word boundaries for contraband severity ids return print.
     [GeneratedRegex("(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Za-z])")]
     private static partial Regex SeverityWordBoundary();
+    // Frontier: Adds a maximum reagent count.
     private string? FindDepositBlocker(StorageComponent storage, SafetyDepositBoxComponent box)
     {
-        var pending = new Queue<EntityUid>(storage.StoredItems.Keys);
+        var totalReagentVolume = FixedPoint2.Zero;
+        var countedSolutions = new HashSet<EntityUid>();
+        var pending = new Queue<EntityUid>(storage.Container.ContainedEntities);
         while (pending.TryDequeue(out var item))
         {
             // Frontier: Swapped Contraband and Blacklist check to prioritize contraband severity over blacklist for more specific feedback.
@@ -541,18 +545,23 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
 
             if (!box.IsSyndicate)
             {
-                foreach (var (_, solution) in _solutions.EnumerateSolutions((item, null)))
+                // Frontier: Read the live solutions from each item's manager. The
+                // nested walk can also encounter the same solution entity directly.
+                foreach (var (_, liveSolution) in _solutions.EnumerateSolutions((item, null)))
                 {
-                    if (FindBlockedReagent(solution.Comp.Solution) is { } blocker)
-                        return blocker;
+                    if (countedSolutions.Add(liveSolution.Owner) &&
+                        CheckDepositSolution(liveSolution.Comp.Solution, ref totalReagentVolume) is { } liveBlocker)
+                    {
+                        return liveBlocker;
+                    }
                 }
 
-                // Frontier: Blocker for specific reagents.
+                // Prefilled solutions on uninitialized items still live on the manager.
                 if (TryComp<SolutionContainerManagerComponent>(item, out var solutionManager))
                 {
-                    foreach (var (_, solution) in _solutions.EnumerateSolutions(solutionManager))
+                    foreach (var (_, prefilled) in _solutions.EnumerateSolutions(solutionManager))
                     {
-                        if (FindBlockedReagent(solution) is { } blocker)
+                        if (CheckDepositSolution(prefilled, ref totalReagentVolume) is { } blocker)
                             return blocker;
                     }
                 }
@@ -571,6 +580,19 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         return null;
     }
 
+    // Frontier: Cap total reagent volume across the standard box, including nested items.
+    private string? CheckDepositSolution(Solution solution, ref FixedPoint2 totalReagentVolume)
+    {
+        if (FindBlockedReagent(solution) is { } blocker)
+            return blocker;
+
+        totalReagentVolume += solution.Volume;
+        return totalReagentVolume > 100
+            ? $"Contains at least {totalReagentVolume}u of reagents. Maximum per box is 100u."
+            : null;
+    }
+
+    // Frontier: Only allow food and drink reagents in standard boxes.
     private string? FindBlockedReagent(Solution solution)
     {
         foreach (var reagent in solution.Contents)
