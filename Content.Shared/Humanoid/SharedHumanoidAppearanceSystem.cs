@@ -21,9 +21,7 @@ using Robust.Shared.Serialization.Markdown;
 using Robust.Shared.Utility;
 using YamlDotNet.RepresentationModel;
 using Content.Shared.Sprite; // Frontier
-using Robust.Shared.GameObjects; // Frontier
 using Robust.Shared.Physics; // Frontier
-using Robust.Shared.Physics.Collision.Shapes; // Frontier
 using Robust.Shared.Physics.Systems; // Frontier
 using Robust.Shared.Physics.Components; // Frontier
 using Content.Shared._NF.CCVar; // Frontier
@@ -398,9 +396,9 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
     public void SetScale(EntityUid uid, float scale, float? densityCoefficient, bool sync = true, HumanoidAppearanceComponent? humanoid = null, bool skipPseudoItem = false)
     {
         if (!_cfgManager.GetCVar(NFCCVars.SizePicker)
-        || !Resolve(uid, ref humanoid)
-        || !float.IsNormal(scale)
-        || scale <= 0f)
+            || !Resolve(uid, ref humanoid)
+            || !float.IsNormal(scale)
+            || scale <= 0f)
             return;
 
         var component = EnsureComp<ScaleVisualsComponent>(uid);
@@ -412,9 +410,9 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
         _scaleVisuals.SetSpriteScale(uid, oldScale * scaleReciprocal * scale);
 
         if (densityCoefficient != null
-        && float.IsNormal((float)densityCoefficient)
-        && TryComp(uid, out FixturesComponent? fixturesComp)
-        && TryComp(uid, out PhysicsComponent? physicsComp))
+            && float.IsNormal((float)densityCoefficient)
+            && TryComp(uid, out FixturesComponent? fixturesComp)
+            && TryComp(uid, out PhysicsComponent? physicsComp))
         {
             _physics.ScaleFixtures(uid, scale / oldScale.Y);
 
@@ -432,15 +430,17 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
         {
             if (TryComp(uid, out PseudoItemWhitelistComponent? pseudoWLComp)
                 && scale <= pseudoWLComp.MaxProfileScale
-                && scale >= pseudoWLComp.MinProfileScale
-            )
+                && scale >= pseudoWLComp.MinProfileScale)
             {
                 var pseudoItemComp = EnsureComp<PseudoItemComponent>(uid);
                 pseudoItemComp.StoredRotation = pseudoWLComp.StoredRotation;
                 pseudoItemComp.StoredOffset = pseudoWLComp.StoredOffset;
                 pseudoItemComp.Shape = pseudoWLComp.Shape;
             }
-            else RemComp<PseudoItemComponent>(uid);
+            else
+            {
+                RemComp<PseudoItemComponent>(uid);
+            }
         }
 
         if (sync)
@@ -466,11 +466,11 @@ public abstract partial class SharedHumanoidAppearanceSystem : EntitySystem
             return;
 
         if (!float.IsNormal(scale)
-        || scale < speciesProto.MinSize
-        || scale > speciesProto.MaxSize)
+            || scale < speciesProto.MinSize
+            || scale > speciesProto.MaxSize)
             scale = speciesProto.DefaultSize;
 
-        float? density = (scale / speciesProto.DefaultSize) * speciesProto.DensityCoefficient;
+        float? density = scale / speciesProto.DefaultSize * speciesProto.DensityCoefficient;
 
         SetScale(uid, scale, density, sync, humanoid, skipPseudoItem);
     }

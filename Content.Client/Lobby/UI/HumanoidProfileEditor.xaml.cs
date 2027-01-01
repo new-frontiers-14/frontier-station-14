@@ -117,6 +117,8 @@ namespace Content.Client.Lobby.UI
 
         private ISawmill _sawmill;
 
+        private static readonly Vector2 DefaultSpriteViewScale = new(8); // Frontier: size slider sprite scaling
+
         public HumanoidProfileEditor(
             IClientPreferencesManager preferencesManager,
             IConfigurationManager configurationManager,
@@ -259,11 +261,10 @@ namespace Content.Client.Lobby.UI
             // Frontier - size editor
             #region Size
 
-            SizePicker.OnValueChanged += newSize => { SetProfileScale(newSize.Value); };
+            SizePicker.OnValueChanged += newSize => { SetProfileScale(newSize.Value, doEvent: true); };
 
-            SizeEdit.OnFocusEnter += _ => { SizeEdit.Text = SizePicker.Value.ToString("N3"); };
-            SizeEdit.OnFocusExit += args => { SetProfileScale(args.Text, true); };
-            SizeEdit.OnTextChanged += args => { SetProfileScale(args.Text); };
+            SizeEdit.OnFocusExit += args => { SetProfileScale(args.Text, doEvent: true); };
+            SizeEdit.OnTextChanged += args => { SetProfileScale(args.Text, doEvent: false); };
             SizeEdit.OnTextEntered += _ => { SizeEdit.ReleaseKeyboardFocus(); };
 
             SizeEdit.IsValid = args => float.TryParse(args, out var _);
@@ -1302,18 +1303,18 @@ namespace Content.Client.Lobby.UI
         }
 
         // Frontier - size editor
-        private void SetProfileScale(string newScaleString, bool doEvent = false)
+        private void SetProfileScale(string newScaleString, bool doEvent)
         {
             if (!float.TryParse(newScaleString, out var newScale))
             {
-                if (doEvent) SizeEdit.Text = SizePicker.Value.ToString("N2");
+                if (doEvent) SizeEdit.Text = SizePicker.Value.ToString("N3");
                 return;
             }
 
             SetProfileScale(newScale, doEvent);
         }
 
-        private void SetProfileScale(float newScale, bool doEvent = true)
+        private void SetProfileScale(float newScale, bool doEvent)
         {
             if (Profile is null)
                 return;
@@ -1325,12 +1326,13 @@ namespace Content.Client.Lobby.UI
 
             if (doEvent)
             {
-                SizeEdit.Text = newScale.ToString("N2");
+                SizeEdit.Text = newScale.ToString("N3");
                 Profile = Profile.WithCharacterAppearance(Profile.Appearance.WithScale(newScale));
                 SetDirty();
             }
 
             SizePicker.SetValueWithoutEvent(newScale);
+            SpriteView.Scale = DefaultSpriteViewScale * newScale;
         }
         // End Frontier - size editor
 
@@ -1684,26 +1686,28 @@ namespace Content.Client.Lobby.UI
 
                     SizePseudoItemMaxContainer.Visible = _pseudoItemMax < speciesProto.MaxSize;
                     if (SizePseudoItemMaxContainer.Visible)
-                        SizePseudoItemMax.Text = _pseudoItemMax.ToString();
+                        SizePseudoItemMax.Text = _pseudoItemMax.ToString("N1");
 
                     SizePseudoItemMinContainer.Visible = _pseudoItemMin > speciesProto.MinSize;
                     if (SizePseudoItemMinContainer.Visible)
-                        SizePseudoItemMin.Text = _pseudoItemMin.ToString();
+                        SizePseudoItemMin.Text = _pseudoItemMin.ToString("N1");
 
                     // would be silly to show a hint with no bounds displayed, now wouldn't it?
                     SizePseudoItemContainer.Visible = SizePseudoItemMaxContainer.Visible || SizePseudoItemMinContainer.Visible;
                 }
                 else
+                {
                     SizePseudoItemContainer.Visible = false;
+                }
             }
 
             if (!float.IsNormal(size)
-            || size < speciesProto.MinSize
-            || size > speciesProto.MaxSize)
+                || size < speciesProto.MinSize
+                || size > speciesProto.MaxSize)
                 size = speciesProto.DefaultSize;
 
             // Force the size picker to update
-            SetProfileScale(size);
+            SetProfileScale(size, doEvent: true);
         }
         // End Frontier - size editor
 
