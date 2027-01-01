@@ -377,8 +377,7 @@ public sealed partial class InjectorSystem : SharedInjectorSystem
         Solution removedSolution;
         if (injector.Comp.ReagentWhitelist is { } reagentWhitelist)
         {
-            var reagentWhitelistArray = reagentWhitelist.Select(x => x.Id).ToArray();
-            removedSolution = applicableTargetSolution.SplitSolutionWithOnly(realTransferAmount, reagentWhitelistArray);
+            removedSolution = applicableTargetSolution.SplitSolutionWithOnly(realTransferAmount, reagentWhitelist.ToArray());
             SolutionContainers.UpdateChemicals(targetSolution);
         }
         else
