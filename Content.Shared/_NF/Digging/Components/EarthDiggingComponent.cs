@@ -1,18 +1,18 @@
 using Content.Shared.Tools;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
+using Robust.Shared.Prototypes;
 
 namespace Content.Shared._NF.Digging.Components;
 
 [RegisterComponent]
 public sealed partial class EarthDiggingComponent : Component
 {
-    [ViewVariables, DataField]
+    [DataField]
     public bool ToolComponentNeeded = true;
 
-    [ViewVariables, DataField(customTypeSerializer: typeof(PrototypeIdSerializer<ToolQualityPrototype>))]
-    public string QualityNeeded = "Digging";
+    [DataField]
+    public ProtoId<ToolQualityPrototype> QualityNeeded = "Digging";
 
-    [ViewVariables, DataField]
+    [DataField]
     public float Delay = 2f;
 
 }

@@ -5,7 +5,6 @@ using Content.Shared.Stacks;
 using Robust.Shared.Audio;
 using Robust.Shared.Prototypes;
 using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom;
-using Robust.Shared.Serialization.TypeSerializers.Implementations.Custom.Prototype;
 
 namespace Content.Server.Anomaly.Components;
 
@@ -19,69 +18,69 @@ public sealed partial class AnomalyGeneratorComponent : Component
     /// <summary>
     /// The time at which the cooldown for generating another anomaly will be over
     /// </summary>
-    [DataField("cooldownEndTime", customTypeSerializer: typeof(TimeOffsetSerializer)), ViewVariables(VVAccess.ReadWrite)]
+    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
     [AutoPausedField]
     public TimeSpan CooldownEndTime = TimeSpan.Zero;
 
     /// <summary>
     /// The cooldown between generating anomalies.
     /// </summary>
-    [DataField("cooldownLength"), ViewVariables(VVAccess.ReadWrite)]
+    [DataField]
     public TimeSpan CooldownLength = TimeSpan.FromMinutes(5);
 
     /// <summary>
     /// How long it takes to generate an anomaly after pushing the button.
     /// </summary>
-    [DataField("generationLength"), ViewVariables(VVAccess.ReadWrite)]
+    [DataField]
     public TimeSpan GenerationLength = TimeSpan.FromSeconds(8);
 
     /// <summary>
     /// The material needed to generate an anomaly
     /// </summary>
-    [DataField("requiredMaterial", customTypeSerializer: typeof(PrototypeIdSerializer<MaterialPrototype>)), ViewVariables(VVAccess.ReadWrite)]
-    public string RequiredMaterial = "Anomalite"; // Frontier - Plasma<Anomalite
+    [DataField]
+    public ProtoId<MaterialPrototype> RequiredMaterial = "Anomalite"; // Frontier - Plasma<Anomalite
 
     /// <summary>
     /// The amount of material needed to generate a single anomaly
     /// </summary>
-    [DataField("materialPerAnomaly"), ViewVariables(VVAccess.ReadWrite)]
+    [DataField]
     public int MaterialPerAnomaly = 300; // Frontier - 1500<300
 
     /// <summary>
     /// The random anomaly spawner entity
     /// </summary>
-    [DataField("spawnerPrototype", customTypeSerializer: typeof(PrototypeIdSerializer<EntityPrototype>)), ViewVariables(VVAccess.ReadWrite)]
-    public string SpawnerPrototype = "RandomAnomalySpawner";
+    [DataField]
+    public EntProtoId  SpawnerPrototype = "RandomAnomalySpawner";
 
     /// <summary>
     /// The radio channel for science
     /// </summary>
-    [DataField("scienceChannel", customTypeSerializer: typeof(PrototypeIdSerializer<RadioChannelPrototype>))]
-    public string ScienceChannel = "Science";
+    [DataField]
+    public ProtoId<RadioChannelPrototype> ScienceChannel = "Science";
 
     /// <summary>
     /// The sound looped while an anomaly generates
     /// </summary>
-    [DataField("generatingSound")]
+    [DataField]
     public SoundSpecifier? GeneratingSound;
 
     /// <summary>
     /// Sound played on generation completion.
     /// </summary>
-    [DataField("generatingFinishedSound")]
+    [DataField]
     public SoundSpecifier? GeneratingFinishedSound;
 
     // Frontier: refund material on failure to generate.
     /// <summary>
     /// The material needed to generate an anomaly
     /// </summary>
-    [DataField, ViewVariables(VVAccess.ReadWrite)]
+    [DataField]
     public ProtoId<StackPrototype> RefundStackType = "Anomalite";
 
     /// <summary>
     /// Stack count to return on refund
     /// </summary>
-    [DataField, ViewVariables(VVAccess.ReadWrite)]
+    [DataField]
     public int RefundAmount = 3;
     // End Frontier
 }
