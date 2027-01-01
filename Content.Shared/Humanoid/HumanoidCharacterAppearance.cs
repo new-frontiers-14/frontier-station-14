@@ -96,12 +96,14 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
     {
         return new(HairStyleId, HairColor, FacialHairStyleId, FacialHairColor, EyeColor, SkinColor, newMarkings, Scale); // Frontier - size editor: add Scale
     }
+
     // Frontier - size editor
     public HumanoidCharacterAppearance WithScale(float newScale)
     {
         return new(HairStyleId, HairColor, FacialHairStyleId, FacialHairColor, EyeColor, SkinColor, Markings, newScale);
     }
     // End Frontier
+
     public static HumanoidCharacterAppearance DefaultWithSpecies(string species)
     {
         var speciesPrototype = IoCManager.Resolve<IPrototypeManager>().Index<SpeciesPrototype>(species);
@@ -243,9 +245,9 @@ public sealed partial class HumanoidCharacterAppearance : ICharacterAppearance, 
 
             // Frontier - size editor - reset to default if out of range
             size = appearance.Scale;
-            if (!float.IsNormal(size)
-            || size < speciesProto.MinSize
-            || size > speciesProto.MaxSize)
+            if (!float.IsFinite(size)
+                || size < speciesProto.MinSize
+                || size > speciesProto.MaxSize)
                 size = speciesProto.DefaultSize;
             // End Frontier
         }
