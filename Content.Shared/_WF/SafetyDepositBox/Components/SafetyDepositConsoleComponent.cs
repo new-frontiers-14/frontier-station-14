@@ -16,6 +16,11 @@ public sealed partial class SafetyDepositConsoleComponent : Component
     /// </summary>
     [DataField]
     public ItemSlot BoxSlot = new();
+    /// <summary>
+    /// Frontier: Adds Syndicate datafield for box family and purchase catalog.
+    /// </summary>
+    [DataField]
+    public bool Syndicate;
 
     public static string BoxSlotId = "safety-deposit-console-boxSlot";
 

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Content.Server.Administration.Logs;
 using Content.Server.Administration.Managers;
 using Content.Shared.Administration.Logs;
+using Content.Shared._WF.SafetyDepositBox.Components;
 using Content.Shared.Construction.Prototypes;
 using Content.Shared.Database;
 using Content.Shared.Ghost.Roles;
@@ -1925,15 +1926,59 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
 
         #region Wayfarer Safety Deposit Box
 
-        public async Task<WayfarerSafetyDepositBox> PurchaseSafetyDepositBox(
+        // Older records may use a size label in place of the box prototype ID.
+        private static string[] GetEquivalentSafetyDepositBoxSizes(string boxSize) => boxSize switch
+        {
+            "Small" or "SafetyDepositBox" or "SafetyDepositBoxSmall" or "SmallSafetyDepositBox" =>
+                ["Small", "SafetyDepositBox", "SafetyDepositBoxSmall", "SmallSafetyDepositBox"],
+            "Medium" or "SafetyDepositBoxMedium" or "MediumSafetyDepositBox" =>
+                ["Medium", "SafetyDepositBoxMedium", "MediumSafetyDepositBox"],
+            "Large" or "SafetyDepositBoxLarge" or "LargeSafetyDepositBox" =>
+                ["Large", "SafetyDepositBoxLarge", "LargeSafetyDepositBox"],
+            "Heavy" or "SafetyDepositBoxHeavy" or "HeavySafetyDepositBox" =>
+                ["Heavy", "SafetyDepositBoxHeavy", "HeavySafetyDepositBox"],
+            _ => [boxSize],
+        };
+
+        private static IQueryable<WayfarerSafetyDepositBox> GetActiveSafetyDepositBoxes(
+            IQueryable<WayfarerSafetyDepositBox> boxes,
+            Guid userId,
+            int characterIndex,
+            string boxType,
+            int roundId)
+        {
+            var syndicate = boxType.StartsWith(SafetyDepositBoxComponent.SyndicatePrototypePrefix,
+                StringComparison.Ordinal);
+            return boxes.Where(box => box.OwnerUserId == userId &&
+                box.CharacterIndex == characterIndex &&
+                box.BoxSize.StartsWith(SafetyDepositBoxComponent.SyndicatePrototypePrefix) == syndicate &&
+                (!syndicate || box.LastWithdrawn == null || box.LastWithdrawnRoundId == roundId));
+        }
+
+        public async Task<WayfarerSafetyDepositBox?> PurchaseSafetyDepositBox(
             Guid ownerUserId,
             int characterIndex,
             string ownerName,
             EntProtoId protoId,
             int purchasePrice,
+            int roundId,
+            int boxLimit,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
+
+            var context = db.DbContext;
+            await using var transaction = await context.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.Serializable, cancel);
+            var equivalentSizes = GetEquivalentSafetyDepositBoxSizes(protoId.Id);
+            var owned = GetActiveSafetyDepositBoxes(context.WayfarerSafetyDepositBox, ownerUserId,
+                characterIndex, protoId.Id, roundId);
+
+            if (await owned.CountAsync(cancel) >= boxLimit ||
+                await owned.AnyAsync(box => equivalentSizes.Contains(box.BoxSize), cancel))
+            {
+                return null;
+            }
 
             var box = new WayfarerSafetyDepositBox
             {
@@ -1943,14 +1988,18 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
                 OwnerName = ownerName,
                 BoxSize = protoId.Id,
                 PurchasePrice = purchasePrice,
-                PurchaseDate = DateTime.UtcNow
+                PurchaseDate = DateTime.UtcNow,
+                LastWithdrawn = DateTime.UtcNow,
+                LastWithdrawnRoundId = roundId
             };
 
-            db.DbContext.WayfarerSafetyDepositBox.Add(box);
-            await db.DbContext.SaveChangesAsync(cancel);
+            context.WayfarerSafetyDepositBox.Add(box);
+            await context.SaveChangesAsync(cancel);
+            await transaction.CommitAsync(cancel);
 
             return box;
         }
+
         public async Task<bool> ReissueLostSafetyDepositBox(
             Guid boxId,
             Guid replacementId,
@@ -1965,6 +2014,7 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
             var updated = await db.DbContext.WayfarerSafetyDepositBox
                 .Where(box => box.BoxId == boxId && box.OwnerUserId == ownerUserId &&
                     box.CharacterIndex == characterIndex && box.LastWithdrawn.HasValue &&
+                    !box.BoxSize.StartsWith(SafetyDepositBoxComponent.SyndicatePrototypePrefix) &&
                     box.LastWithdrawnRoundId.HasValue && box.LastWithdrawnRoundId != roundId &&
                     !box.Items.Any())
                 .ExecuteUpdateAsync(setters => setters
@@ -1999,10 +2049,12 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
             Guid boxId,
             Guid previousOwner,
             int previousSlot,
+            string boxSize,
             Guid recipient,
             int recipientSlot,
             string recipientName,
             int boxLimit,
+            int roundId,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
@@ -2010,15 +2062,18 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
             await using var transaction = await context.Database.BeginTransactionAsync(
                 System.Data.IsolationLevel.Serializable, cancel);
 
+            var equivalentSizes = GetEquivalentSafetyDepositBoxSizes(boxSize);
+            var recipientBoxes = GetActiveSafetyDepositBoxes(context.WayfarerSafetyDepositBox, recipient,
+                recipientSlot, boxSize, roundId);
             var updated = await context.WayfarerSafetyDepositBox
                 .Where(box => box.BoxId == boxId && box.OwnerUserId == previousOwner &&
-                    box.CharacterIndex == previousSlot && box.LastWithdrawn == null &&
+                    box.CharacterIndex == previousSlot && box.BoxSize == boxSize && box.LastWithdrawn == null &&
                     box.LastWithdrawnRoundId == null &&
                     (previousOwner != recipient || previousSlot != recipientSlot) &&
                     context.Profile.Any(profile => profile.Preference.UserId == recipient &&
                         profile.Slot == recipientSlot && profile.CharacterName == recipientName) &&
-                    context.WayfarerSafetyDepositBox.Count(owned => owned.OwnerUserId == recipient &&
-                        owned.CharacterIndex == recipientSlot) < boxLimit)
+                    !recipientBoxes.Any(owned => equivalentSizes.Contains(owned.BoxSize)) &&
+                    recipientBoxes.Count() < boxLimit)
                 .ExecuteUpdateAsync(setters => setters
                     .SetProperty(box => box.OwnerUserId, recipient)
                     .SetProperty(box => box.CharacterIndex, recipientSlot)
@@ -2028,17 +2083,23 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
             return updated == 1;
         }
 
-        public async Task DepositSafetyDepositBoxItems(
+        public async Task<bool> DepositSafetyDepositBoxItems(
             Guid boxId,
             List<string> entityDataList,
+            int roundId,
             CancellationToken cancel = default)
         {
             await using var db = await GetDb(cancel);
             var box = await db.DbContext.WayfarerSafetyDepositBox
                 .Include(b => b.Items)
                 .FirstOrDefaultAsync(b => b.BoxId == boxId, cancel);
-            if (box == null)
-                return;
+            if (box == null ||
+                (box.BoxSize.StartsWith(SafetyDepositBoxComponent.SyndicatePrototypePrefix, StringComparison.Ordinal) &&
+                 (!box.LastWithdrawn.HasValue || box.LastWithdrawnRoundId != roundId)))
+            {
+                return false;
+            }
+
             // Clear existing items
             db.DbContext.WayfarerSafetyDepositBoxItem.RemoveRange(box.Items);
             // Add new items
@@ -2055,6 +2116,7 @@ INSERT INTO player_round (players_id, rounds_id) VALUES ({players[player]}, {id}
             box.LastWithdrawn = null;
             box.LastWithdrawnRoundId = null;
             await db.DbContext.SaveChangesAsync(cancel);
+            return true;
         }
         public async Task UpdateSafetyDepositBoxNickname(
             Guid boxId,

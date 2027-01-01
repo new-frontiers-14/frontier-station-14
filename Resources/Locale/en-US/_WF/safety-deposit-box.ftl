@@ -16,9 +16,11 @@ safety-deposit-console-insufficient-funds = Insufficient funds
 safety-deposit-console-buy-button = Buy Box
 safety-deposit-console-buy-button-with-price = Buy for {$cost}
 safety-deposit-console-buy-button-limit = Reached box limit
+safety-deposit-console-buy-button-owned = Already own this size
 safety-deposit-console-box-details = Box Details
 safety-deposit-console-deposit-section = Deposit Box
-safety-deposit-console-box-in-slot = Box {$id} in slot
+safety-deposit-console-box-in-slot = Standard Box ({$id}) in slot
+safety-deposit-console-syndicate-box-in-slot = Syndicate Box ({$id}) in slot
 safety-deposit-console-no-box-in-slot = No box in slot
 safety-deposit-console-deposit-button = Deposit Box
 safety-deposit-console-withdraw-button = Withdraw
@@ -33,7 +35,6 @@ safety-deposit-console-box-id = Box ID: {$id}... - {$status}
 safety-deposit-console-box-id-short = Box ID: {$id}...
 safety-deposit-console-box-deposited = Stored
 safety-deposit-console-box-not-deposited = Not Stored
-# Frontier: Makes sense for it to be "in Sector" than "in World".
 safety-deposit-console-box-in-sector = In Sector
 safety-deposit-console-box-lost = Lost
 

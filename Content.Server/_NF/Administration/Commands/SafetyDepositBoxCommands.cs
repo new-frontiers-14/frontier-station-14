@@ -1,6 +1,7 @@
 using Content.Server.Administration;
 using Content.Server.Administration.Logs;
 using Content.Server.Database;
+using Content.Server.GameTicking;
 using Content.Server._WF.SafetyDepositBox;
 using Content.Shared.Administration;
 using Content.Shared._NF.CCVar;
@@ -100,7 +101,7 @@ public sealed partial class ListSafetyDepositBoxesCommand : IConsoleCommand
             {
                 var name = string.IsNullOrWhiteSpace(box.Nickname) ? "" : $" ({box.Nickname})";
                 var status = box.LastWithdrawn.HasValue ? "Withdrawn" : "Deposited";
-                shell.WriteLine($"{box.BoxId} | {box.BoxSize}{name} | {box.OwnerName} | {status} | {box.Items.Count} saved item(s)");
+                shell.WriteLine($"{box.BoxId} | {box.BoxSize}{name} | {status} | {box.Items.Count} saved item(s)");
 
                 foreach (var item in box.Items.OrderBy(item => item.Id))
                     WriteSavedItem(shell, item.Id, item.EntityData, args.Length == 3);
@@ -349,10 +350,11 @@ public sealed partial class TransferSafetyDepositBoxCommand : IConsoleCommand
                 $"to {profile.Name} ({recipient}, slot {recipientSlot})";
             var boxLimit = _cfg.GetCVar(NFCCVars.SafetyBoxLimit);
 
-            if (!await _db.TransferSafetyDepositBox(boxId, box.OwnerUserId, box.CharacterIndex, recipient,
-                    recipientSlot, profile.Name, boxLimit))
+            var roundId = _entities.System<GameTicker>().RoundId;
+            if (!await _db.TransferSafetyDepositBox(boxId, box.OwnerUserId, box.CharacterIndex, box.BoxSize, recipient,
+                    recipientSlot, profile.Name, boxLimit, roundId))
             {
-                shell.WriteError("The transfer could not be applied. Check the box, destination character, and box limit.");
+                shell.WriteError("The transfer could not be applied. Check the box and destination character. The recipient may already own this box size or be at the box limit.");
                 return;
             }
 

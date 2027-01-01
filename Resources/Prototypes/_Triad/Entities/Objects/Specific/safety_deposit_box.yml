@@ -14,6 +14,36 @@
           False: { state: icon }
   # Frontier: Apply item restrictions at the deposit console.
   - type: SafetyDepositBox
+  # Frontier: Validate item categories, contraband severities, and chemical reagents on deposit.
+    blockedDepositSeverities: &boxDepositSeverities
+    - Class2
+    - Class3Syndicate
+    - Class3Wizard
+    - Class2Expedition
+    - Class3Cult
+    - Class3Expedition
+    - Class3General
+    - GrandTheft
+    - HighlyIllegal
+    - Magical
+    - Major
+    - Restricted
+    - Syndicate
+    depositBlacklist: &boxDepositBlacklist
+      components:
+      - IdCard
+      - Currency
+      - Store
+      - Gun
+      - EncryptionKey
+      - Battery
+      - PowerCell
+      - Implant
+      - Blueprint
+      - XenoArtifact
+      - MobState
+      - NFShipyardVoucher
+      - SafetyDepositBox
   - type: Appearance
   - type: Tag
     tags:
@@ -36,49 +66,14 @@
   - type: Item
     size: Small
   - type: SafetyDepositBox
-    cost: 4200000
-    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
-    blockedDepositSeverities: &boxDepositSeverities
-    - Class2
-    - Class3Syndicate
-    - Class3Wizard
-    - Class2Expedition
-    - Class3Cult
-    - Class3Expedition
-    - Class3General
-    - GrandTheft
-    - HighlyIllegal
-    - Magical
-    - Major
-    - Restricted
-    - Syndicate
-    blockedDepositReagents: &boxDepositReagents
-    - Romerol
-    - Vestine
-    - MuteToxin
-    - Nocturine
-    - Lexorin
-    - Tazinide
-    - ChlorineTrifluoride
-    - Stimulants
-    depositBlacklist: &boxDepositBlacklist
-      components:
-      - IdCard
-      - Currency
-      - Store
-      - Gun
-      - EncryptionKey
-      - Battery
-      - PowerCell
-      - Implant
-      - Blueprint
-      - MobState
-      - NFShipyardVoucher
-      - SafetyDepositBox
+    cost: 200000
+    blockedDepositSeverities: *boxDepositSeverities
+    depositBlacklist: *boxDepositBlacklist
   - type: Storage
     maxItemSize: Small
     grid:
-    - 0,0,2,3
+    # Frontier: Changed size.
+    - 0,0,1,1
 
 - type: entity
   id: SafetyDepositBoxMedium
@@ -97,15 +92,15 @@
   - type: Item
     size: Normal
   - type: SafetyDepositBox
-    cost: 5600000
-    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
+    cost: 500000
+    # Frontier: Validate item categories, contraband severities
     blockedDepositSeverities: *boxDepositSeverities
-    blockedDepositReagents: *boxDepositReagents
     depositBlacklist: *boxDepositBlacklist
   - type: Storage
     maxItemSize: Normal
     grid:
-    - 0,0,3,3
+    # Frontier: Changed size.
+    - 0,0,2,2
 
 - type: entity
   id: SafetyDepositBoxLarge
@@ -125,15 +120,15 @@
   - type: Item
     size: Large
   - type: SafetyDepositBox
-    cost: 8400000
-    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
+    cost: 1250000
+    # Frontier: Validate item categories, contraband severities
     blockedDepositSeverities: *boxDepositSeverities
-    blockedDepositReagents: *boxDepositReagents
     depositBlacklist: *boxDepositBlacklist
   - type: Storage
     maxItemSize: Large
     grid:
-    - 0,0,3,5
+    # Frontier: Changed size.
+    - 0,0,3,3
 
 - type: entity
   id: SafetyDepositBoxHeavy
@@ -153,15 +148,15 @@
   - type: Item
     size: Ginormous
   - type: SafetyDepositBox
-    cost: 12600000
-    # Frontier: Validate item categories, contraband severities, and reagents on deposit.
+    cost: 3000000
+    # Frontier: Validate item categories, contraband severities
     blockedDepositSeverities: *boxDepositSeverities
-    blockedDepositReagents: *boxDepositReagents
     depositBlacklist: *boxDepositBlacklist
   - type: Storage
     maxItemSize: Ginormous
     grid:
-    - 0,0,5,5
+    # Frontier: Changed size.
+    - 0,0,4,4
 
 - type: entity
   id: SafetyDepositConsole
@@ -177,7 +172,7 @@
     layers:
     - map: ["computerLayerBody"]
       state: icon
-      # Frontier: Show the printer layer only after a successful deposit.
+      # Frontier: Show the printer layer only after inserting the box.
     - map: ["enum.SafetyDepositConsoleVisualLayers.Printing"]
       state: printing
       visible: false
@@ -194,7 +189,7 @@
         tags:
         - SafetyDepositBox
   - type: Computer
-    board: SafetyDepositConsoleCircuitboard
+    board: SafetyDepositConsoleCircuitboard # Frontier: Associated Circuitboard rather than Null.
   - type: ItemSlots
   - type: ContainerContainer
     containers:
@@ -211,6 +206,6 @@
         type: SafetyDepositConsoleBoundUserInterface
   - type: Anchorable
   - type: Pullable
-  # Frontier: Bind mapped deposit consoles to their station and disable tool use.
+  # Frontier: Bind mapped deposit consoles to their station and disable tool use (requires manual setting to TRUE).
   - type: BindToStation
   - type: DisableToolUse

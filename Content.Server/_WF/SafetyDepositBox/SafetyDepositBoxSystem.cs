@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.RegularExpressions; // Frontier: Contraband severity separation returnt text.
 using System.Threading.Tasks;
 using Content.Server.Administration.Logs;
 using Content.Server.Database;
@@ -9,12 +10,15 @@ using Content.Server.Preferences.Managers;
 using Content.Server._NF.Bank;
 using Content.Shared._NF.Bank;
 using Content.Shared._NF.Bank.Components;
+using Content.Shared._NF.CCVar; // Frontier: CCVars change to NF Namespace
 using Content.Shared._WF.SafetyDepositBox;
 using Content.Shared._WF.SafetyDepositBox.BUI;
 using Content.Shared._WF.SafetyDepositBox.Components;
 using Content.Shared._WF.SafetyDepositBox.Events;
+using Content.Shared.Chemistry.Components; // Frontier: Allows viewing of solution contents in deposit boxes
 using Content.Shared.Chemistry.Components.SolutionManager;
 using Content.Shared.Chemistry.EntitySystems;
+using Content.Shared.Chemistry.Reagent; // Frontier: Checks reagents in deposit boxes.
 using Content.Shared.Contraband;
 using Content.Shared.Database;
 using Content.Shared.Storage;
@@ -25,20 +29,22 @@ using Content.Shared.Labels.EntitySystems;
 using Robust.Server.GameObjects;
 using Robust.Shared.Audio.Systems;
 using Robust.Shared.Containers;
+using Robust.Shared.Configuration; // Frontier: Related to CCVars
 using Robust.Shared.Player;
 using Robust.Shared.Prototypes;
 using Robust.Shared.EntitySerialization.Systems;
 using Content.Shared.Timing;
-using Timer = Robust.Shared.Timing.Timer;
 using Content.Shared._Triad.Storage;
 using Content.Shared.Item;
 using Content.Shared.Mind;
 using Content.Shared.Whitelist;
+using Timer = Robust.Shared.Timing.Timer; // Frontier: I forgot why I added this.
 
 namespace Content.Server._WF.SafetyDepositBox;
 
 public sealed partial class SafetyDepositBoxSystem : EntitySystem
 {
+    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
     [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -71,7 +77,6 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         SubscribeLocalEvent<SafetyDepositConsoleComponent, SafetyDepositDepositMessage>(OnDeposit);
         SubscribeLocalEvent<SafetyDepositConsoleComponent, SafetyDepositWithdrawMessage>(OnWithdraw);
         SubscribeLocalEvent<SafetyDepositConsoleComponent, SafetyDepositReclaimMessage>(OnReclaim);
-        SubscribeLocalEvent<SafetyDepositConsoleComponent, SafetyDepositRemoveMessage>(OnRemove);
         SubscribeLocalEvent<SafetyDepositConsoleComponent, EntInsertedIntoContainerMessage>(OnSlotChanged);
         SubscribeLocalEvent<SafetyDepositConsoleComponent, EntRemovedFromContainerMessage>(OnSlotChanged);
     }
@@ -106,6 +111,13 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         var boxInfoList = new List<SafetyDepositBoxInfo>();
         foreach (var box in ownedBoxes)
         {
+            if (IsSyndicateBox(box.BoxSize) != component.Syndicate ||
+                (component.Syndicate && box.LastWithdrawn.HasValue &&
+                 box.LastWithdrawnRoundId != _gameTicker.RoundId))
+            {
+                continue;
+            }
+
             // A box is considered deposited if:
             // - It has never been withdrawn (!LastWithdrawn.HasValue), OR
             // - It was withdrawn in the current round and still has items
@@ -113,6 +125,8 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             bool isDeposited;
             if (!box.LastWithdrawn.HasValue)
                 isDeposited = true;
+            else if (component.Syndicate)
+                isDeposited = false;
             else if (box.LastWithdrawnRoundId.HasValue && box.LastWithdrawnRoundId.Value != _gameTicker.RoundId)
             {
                 // Withdrawn in a previous round - lost regardless of items
@@ -157,14 +171,14 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
                 boxComp.OwnerName ?? "Unknown",
                 false,
                 nickname,
-                boxProto.ToString(),
+                boxProto.ID,
                 null,
                 null
             );
         }
 
         // Triad : Get all available box types from prototypes
-        var availableBoxTypes = GetAvailableBoxTypes();
+        var availableBoxTypes = GetAvailableBoxTypes(component);
 
         // Triad (Include bank balance in BUI state for right-side affordability display)
         var bankBalance = 0;
@@ -185,21 +199,37 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
     }
 
     // Triad Start : Get all available box types instead of hardcoded
-    private List<BoxTypeInfo> GetAvailableBoxTypes()
+    private static bool IsSyndicateBox(string prototypeId) =>
+        prototypeId.StartsWith(SafetyDepositBoxComponent.SyndicatePrototypePrefix, StringComparison.Ordinal);
+
+    private int GetPurchasePrice(SafetyDepositBoxComponent box)
+    {
+        if (box.StandardPriceSource is not { } source)
+            return box.Cost;
+
+        return _prototypeManager.TryIndex(source, out var standard) &&
+               standard.TryGetComponent<SafetyDepositBoxComponent>(out var standardBox) &&
+               standardBox.Cost > 0 && standardBox.Cost <= int.MaxValue / 5
+            ? standardBox.Cost * 5
+            : 0;
+    }
+
+    private List<BoxTypeInfo> GetAvailableBoxTypes(SafetyDepositConsoleComponent console)
     {
         var boxTypes = new List<BoxTypeInfo>();
 
         foreach (var proto in _prototypeManager.EnumeratePrototypes<EntityPrototype>())
         {
-            if (proto.TryGetComponent<SafetyDepositBoxComponent>(out var boxComponent))
+            if (proto.Abstract ||
+                !proto.TryGetComponent<SafetyDepositBoxComponent>(out var boxComponent) ||
+                boxComponent.IsSyndicate != console.Syndicate)
             {
-                boxTypes.Add(new BoxTypeInfo(
-                    proto.ID,
-                    proto.Name,
-                    proto.Description ?? "",
-                    boxComponent.Cost
-                ));
+                continue;
             }
+
+            var cost = GetPurchasePrice(boxComponent);
+            if (cost > 0)
+                boxTypes.Add(new BoxTypeInfo(proto.ID, proto.Name, proto.Description ?? "", cost));
         }
 
         // Sort by cost ascending
@@ -224,8 +254,10 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         string? match = null;
         foreach (var prototype in _prototypeManager.EnumeratePrototypes<EntityPrototype>())
         {
-            if ((!prototype.ID.EndsWith($"SafetyDepositBox{storedBoxType}", StringComparison.Ordinal) &&
-                 !prototype.ID.EndsWith($"{storedBoxType}SafetyDepositBox", StringComparison.Ordinal)) ||
+            if (IsSyndicateBox(prototype.ID) ||
+                (!prototype.ID.EndsWith($"SafetyDepositBox{storedBoxType}", StringComparison.Ordinal) &&
+                 !prototype.ID.EndsWith($"{storedBoxType}SafetyDepositBox", StringComparison.Ordinal) &&
+                 !(storedBoxType == "Small" && prototype.ID == "SafetyDepositBox")) ||
                 !prototype.TryGetComponent<SafetyDepositBoxComponent>(out var box) ||
                 box.Cost <= 0)
             {
@@ -255,14 +287,16 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             return;
         }
 
-        if (!proto.TryGetComponent<SafetyDepositBoxComponent>(out var boxComponent))
+        if (proto.Abstract ||
+            !proto.TryGetComponent<SafetyDepositBoxComponent>(out var boxComponent) ||
+            boxComponent.IsSyndicate != component.Syndicate)
         {
             ConsolePopup(player, "Error: Invalid box size.");
             PlayDenySound(uid, component);
             return;
         }
 
-        var cost = boxComponent.Cost;
+        var cost = GetPurchasePrice(boxComponent);
         if (cost <= 0)
         {
             ConsolePopup(player, "Error: Invalid box size.");
@@ -285,19 +319,17 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             return;
         }
 
-        // Withdraw from bank
-        if (!_bankSystem.TryBankWithdraw(player, cost))
-        {
-            ConsolePopup(player, "Transaction failed.");
-            PlayDenySound(uid, component);
-            return;
-        }
-
-        // Create the box in the database
         var userId = actor.PlayerSession.UserId;
         if (!_prefsManager.TryGetCachedPreferences(userId, out var prefs))
         {
             ConsolePopup(player, "Error: Could not load character data.");
+            PlayDenySound(uid, component);
+            return;
+        }
+
+        if (!_bankSystem.TryBankWithdraw(player, cost))
+        {
+            ConsolePopup(player, "Transaction failed.");
             PlayDenySound(uid, component);
             return;
         }
@@ -318,8 +350,31 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         EntityPrototype prototypeId,
         int cost)
     {
-        // Create box in database
-        var box = await _dbManager.PurchaseSafetyDepositBox(userId, characterIndex, characterName, prototypeId.ID, cost);
+        WayfarerSafetyDepositBox? box = null;
+        var purchaseFailed = false;
+        try
+        {
+            box = await _dbManager.PurchaseSafetyDepositBox(userId, characterIndex, characterName,
+                prototypeId.ID, cost, _gameTicker.RoundId, _cfg.GetCVar(NFCCVars.SafetyBoxLimit));
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to purchase safety deposit box for {userId}: {ex}");
+            purchaseFailed = true;
+        }
+
+        if (box == null)
+        {
+            if (!_bankSystem.TryBankDeposit(player, cost))
+                Log.Error($"Failed to refund {cost} spesos for a safety deposit box purchase by {userId}.");
+
+            ConsolePopup(player, purchaseFailed
+                ? "The box purchase could not be completed."
+                : "You already own a box of this size or have reached the box limit.");
+            PlayDenySound(consoleUid, component);
+            UpdateUI(consoleUid, component, player);
+            return;
+        }
 
         // Spawn the physical box
         var boxEntity = Spawn(prototypeId.ID, Transform(player).Coordinates);
@@ -337,9 +392,6 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             _transform.SetLocalRotation(boxEntity, Angle.Zero);
         }
 
-        // Mark the box as withdrawn so it shows "In Sector" in the UI
-        await _dbManager.ClearSafetyDepositBoxItems(box.BoxId, _gameTicker.RoundId);
-
         ConsolePopup(player, $"Safety deposit box purchased! Box ID: {box.BoxId.ToString()[..8]}...");
         PlayConfirmSound(consoleUid, component);
 
@@ -349,7 +401,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         UpdateUI(consoleUid, component, player);
     }
 
-    private void OnDeposit(EntityUid uid, SafetyDepositConsoleComponent component, SafetyDepositDepositMessage args)
+    private async void OnDeposit(EntityUid uid, SafetyDepositConsoleComponent component, SafetyDepositDepositMessage args)
     {
         if (args.Actor is not { Valid: true } player)
             return;
@@ -369,6 +421,13 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         if (!TryComp<SafetyDepositBoxComponent>(boxEntity.Value, out var boxComp) || !boxComp.BoxId.HasValue)
         {
             ConsolePopup(player, "Invalid safety deposit box.");
+            PlayDenySound(uid, component);
+            return;
+        }
+
+        if (boxComp.IsSyndicate != component.Syndicate)
+        {
+            ConsolePopup(player, "This box requires a different deposit console.");
             PlayDenySound(uid, component);
             return;
         }
@@ -398,24 +457,39 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             return;
         }
 
-        if (FindDepositBlocker(storageComp, boxComp) != null)
+        if (FindDepositBlocker(storageComp, boxComp) is { } blocker)
         {
-            ConsolePopup(player, "Contraband Detected, remove and try again.");
+            ConsolePopup(player, $"Deposit Failed: {blocker}");
             PlayDenySound(uid, component);
             return;
         }
 
-        DepositBoxAsync(uid, component, player, boxEntity.Value, boxComp, storageComp);
+        var boxId = boxComp.BoxId.Value;
+        if (!TryBeginBoxOperation(boxId))
+        {
+            ConsolePopup(player, "This box is already being processed.");
+            PlayDenySound(uid, component);
+            return;
+        }
+
+        try
+        {
+            await DepositBoxAsync(uid, component, player, boxEntity.Value, boxComp, storageComp);
+        }
+        finally
+        {
+            EndBoxOperation(boxId);
+        }
     }
 
-    // Frontier: Prevent a transfer and a withdrawal from processing the same box at once.
+    // Frontier: Let admins inspect the same content rules used by the deposit console.
+    // Frontier: Keep an admin transfer and a withdrawal from processing the same box concurrently.
     private readonly HashSet<Guid> _busyBoxes = new();
 
     internal bool TryBeginBoxOperation(Guid boxId) => _busyBoxes.Add(boxId);
 
     internal void EndBoxOperation(Guid boxId) => _busyBoxes.Remove(boxId);
 
-    // Frontier: Let admins inspect the same content rules used by the deposit console.
     public bool TryFindLiveBox(Guid boxId, out EntityUid uid, out SafetyDepositBoxComponent component)
     {
         var query = AllEntityQuery<SafetyDepositBoxComponent>();
@@ -442,32 +516,44 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         return FindDepositBlocker(storage, box);
     }
 
+    // Frontier: Adds word boundaries for contraband severity ids return print.
+    [GeneratedRegex("(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Za-z])")]
+    private static partial Regex SeverityWordBoundary();
     private string? FindDepositBlocker(StorageComponent storage, SafetyDepositBoxComponent box)
     {
-        var pending = new Stack<EntityUid>(storage.StoredItems.Keys);
-        while (pending.TryPop(out var item))
+        var pending = new Queue<EntityUid>(storage.StoredItems.Keys);
+        while (pending.TryDequeue(out var item))
         {
+            // Frontier: Swapped Contraband and Blacklist check to prioritize contraband severity over blacklist for more specific feedback.
+            // Frontier: Changed Contraband to provide "Class 3 Cult" rather than "Class3Cult"
+            if (!box.IsSyndicate && TryComp<ContrabandComponent>(item, out var contraband) &&
+                box.BlockedDepositSeverities.Contains(contraband.Severity))
+            {
+                var severity = SeverityWordBoundary().Replace(contraband.Severity.Id, " ");
+                return $"Contains {severity} {MetaData(item).EntityName}.";
+            }
+
             if (box.DepositBlacklist is { } blacklist &&
                 _entityWhitelist.IsWhitelistPassOrNull(blacklist, item))
             {
-                return $"{ToPrettyString(item)} matches the deposit item blacklist.";
+                return $"Contains blacklisted item {MetaData(item).EntityName}.";
             }
 
-            if (TryComp<ContrabandComponent>(item, out var contraband) &&
-                box.BlockedDepositSeverities.Contains(contraband.Severity))
+            if (!box.IsSyndicate)
             {
-                return $"{ToPrettyString(item)} has blocked contraband severity {contraband.Severity}.";
-            }
-
-            if (box.BlockedDepositReagents.Count > 0 &&
-                TryComp<SolutionContainerManagerComponent>(item, out var solutionManager))
-            {
-                foreach (var (_, solution) in _solutions.EnumerateSolutions((item, solutionManager)))
+                foreach (var (_, solution) in _solutions.EnumerateSolutions((item, null)))
                 {
-                    foreach (var reagent in solution.Comp.Solution.Contents)
+                    if (FindBlockedReagent(solution.Comp.Solution) is { } blocker)
+                        return blocker;
+                }
+
+                // Frontier: Blocker for specific reagents.
+                if (TryComp<SolutionContainerManagerComponent>(item, out var solutionManager))
+                {
+                    foreach (var (_, solution) in _solutions.EnumerateSolutions(solutionManager))
                     {
-                        if (box.BlockedDepositReagents.Contains(reagent.Reagent.Prototype))
-                            return $"{ToPrettyString(item)} contains blocked reagent {reagent.Reagent.Prototype}.";
+                        if (FindBlockedReagent(solution) is { } blocker)
+                            return blocker;
                     }
                 }
             }
@@ -478,14 +564,32 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             foreach (var container in _containers.GetAllContainers(item, containerManager))
             {
                 foreach (var containedItem in container.ContainedEntities)
-                    pending.Push(containedItem);
+                    pending.Enqueue(containedItem);
             }
         }
 
         return null;
     }
 
-    private async void DepositBoxAsync(
+    private string? FindBlockedReagent(Solution solution)
+    {
+        foreach (var reagent in solution.Contents)
+        {
+            if (reagent.Quantity <= 0)
+                continue;
+
+            var reagentId = reagent.Reagent.Prototype;
+            if (!_prototypeManager.TryIndex<ReagentPrototype>(reagentId, out var prototype) ||
+                prototype.Group is not ("Foods" or "Drinks"))
+            {
+                return $"Contains blocked reagent {prototype?.LocalizedName ?? reagentId}.";
+            }
+        }
+
+        return null;
+    }
+
+    private async Task DepositBoxAsync(
         EntityUid consoleUid,
         SafetyDepositConsoleComponent component,
         EntityUid player,
@@ -506,12 +610,21 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
                 var locationComp = EnsureComp<ItemStorageLocationComponent>(item);
                 locationComp.ItemLocation = location;
                 using var writer = new StringWriter();
-                _loader.TrySaveEntity(item, writer);
+                if (!_loader.TrySaveEntity(item, writer))
+                {
+                    ConsolePopup(player, "Deposit Failed: An item could not be saved.");
+                    PlayDenySound(consoleUid, component);
+                    return;
+                }
+
                 entityDataList.Add(writer.ToString());
             }
             catch (Exception ex)
             {
                 Log.Error($"Failed to serialize item {ToPrettyString(item)} in safety deposit box: {ex}");
+                ConsolePopup(player, "Deposit Failed: An item could not be saved.");
+                PlayDenySound(consoleUid, component);
+                return;
             }
         }
 
@@ -525,13 +638,34 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             Log.Info($"Saving box nickname: {nickname}");
         }
 
-        // Save to database
-        await _dbManager.DepositSafetyDepositBoxItems(boxComp.BoxId!.Value, entityDataList);
+        try
+        {
+            if (!await _dbManager.DepositSafetyDepositBoxItems(boxComp.BoxId!.Value, entityDataList, _gameTicker.RoundId))
+            {
+                ConsolePopup(player, "Deposit Failed: This box has no active withdrawal.");
+                PlayDenySound(consoleUid, component);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to save safety deposit box {boxComp.BoxId}: {ex}");
+            ConsolePopup(player, "Deposit Failed: The box could not be saved.");
+            PlayDenySound(consoleUid, component);
+            return;
+        }
 
         // Update nickname if one was set
         if (nickname != null)
         {
-            await _dbManager.UpdateSafetyDepositBoxNickname(boxComp.BoxId!.Value, nickname);
+            try
+            {
+                await _dbManager.UpdateSafetyDepositBoxNickname(boxComp.BoxId!.Value, nickname);
+            }
+            catch (Exception ex)
+            {
+                Log.Error($"Failed to save nickname for safety deposit box {boxComp.BoxId}: {ex}");
+            }
         }
 
         // Remove from slot before deleting to properly update UI
@@ -637,6 +771,13 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             return;
         }
 
+        if (component.Syndicate || IsSyndicateBox(box.BoxSize))
+        {
+            ConsolePopup(player, "Syndicate boxes cannot be reclaimed.");
+            PlayDenySound(consoleUid, component);
+            return;
+        }
+
         // Verify box is actually lost (withdrawn in previous round with no items)
         bool isLost = box.LastWithdrawn.HasValue &&
                       box.LastWithdrawnRoundId.HasValue &&
@@ -727,95 +868,6 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         UpdateUI(consoleUid, component, player);
     }
 
-    // Triad : add OnRemove function, to remove not needed boxes
-    private void OnRemove(EntityUid uid, SafetyDepositConsoleComponent component, SafetyDepositRemoveMessage args)
-    {
-        if (args.Actor is not { Valid: true } player)
-            return;
-
-        if (!TryComp<ActorComponent>(player, out var actor))
-            return;
-
-        var userId = actor.PlayerSession.UserId;
-        if (!_prefsManager.TryGetCachedPreferences(userId, out var prefs))
-            return;
-
-        var characterIndex = prefs.SelectedCharacterIndex;
-
-        RemoveBoxAsync(uid, component, player, userId.UserId, characterIndex, args.BoxId);
-    }
-
-    private async void RemoveBoxAsync(
-        EntityUid consoleUid,
-        SafetyDepositConsoleComponent component,
-        EntityUid player,
-        Guid userId,
-        int characterIndex,
-        Guid boxId)
-    {
-        // Get box from database
-        var box = await _dbManager.GetSafetyDepositBox(boxId);
-
-        if (box == null)
-        {
-            ConsolePopup(player, "Box not found.");
-            PlayDenySound(consoleUid, component);
-            return;
-        }
-
-        // Verify ownership
-        if (box.OwnerUserId != userId || box.CharacterIndex != characterIndex)
-        {
-            ConsolePopup(player, "This box does not belong to you.");
-            PlayDenySound(consoleUid, component);
-            return;
-        }
-
-        // Check if box is deposited (in database) OR lost (withdrawn in previous round with no items)
-        // Box CAN be removed if:
-        // - It's deposited (IsDeposited = true) - items are safely in database
-        // - It's lost (withdrawn in previous round, no items) - box is missing
-        // Box CANNOT be removed if:
-        // - It's "In Sector" (withdrawn in current round, not deposited back)
-
-        bool isDeposited;
-        if (!box.LastWithdrawn.HasValue)
-            isDeposited = true;
-        else if (box.LastWithdrawnRoundId.HasValue && box.LastWithdrawnRoundId.Value != _gameTicker.RoundId)
-        {
-            // Withdrawn in a previous round - lost regardless of items
-            isDeposited = false;
-        }
-        else
-        {
-            // Withdrawn in current round - deposited only if it has items
-            isDeposited = box.Items.Count > 0;
-        }
-
-        bool isLost = box.LastWithdrawn.HasValue &&
-                      box.LastWithdrawnRoundId.HasValue &&
-                      box.LastWithdrawnRoundId.Value != _gameTicker.RoundId &&
-                      box.Items.Count == 0;
-
-        if (!isDeposited && !isLost)
-        {
-            ConsolePopup(player, "This box is currently in the world and cannot be removed. Deposit it first or wait until it's lost.");
-            PlayDenySound(consoleUid, component);
-            return;
-        }
-
-        // Delete the database record
-        await _dbManager.DeleteSafetyDepositBox(boxId);
-
-        ConsolePopup(player, "Safety deposit box permanently removed.");
-        PlayConfirmSound(consoleUid, component);
-
-        _adminLogger.Add(LogType.Action, LogImpact.Medium,
-            $"{ToPrettyString(player):actor} removed safety deposit box {boxId}");
-
-        UpdateUI(consoleUid, component, player);
-    }
-
     private async Task WithdrawBoxAsync(
         EntityUid consoleUid,
         SafetyDepositConsoleComponent component,
@@ -848,6 +900,22 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
         if (prototypeId == null)
         {
             ConsolePopup(player, "Error: The saved box type is unavailable.");
+            PlayDenySound(consoleUid, component);
+            return;
+        }
+
+        if (IsSyndicateBox(prototypeId) != component.Syndicate)
+        {
+            ConsolePopup(player, "This box requires a different deposit console.");
+            PlayDenySound(consoleUid, component);
+            return;
+        }
+
+        if (component.Syndicate && box.LastWithdrawn.HasValue)
+        {
+            ConsolePopup(player, box.LastWithdrawnRoundId == _gameTicker.RoundId
+                ? "This box is already withdrawn."
+                : "This box is permanently lost.");
             PlayDenySound(consoleUid, component);
             return;
         }
@@ -937,6 +1005,7 @@ public sealed partial class SafetyDepositBoxSystem : EntitySystem
             PlayDepositPrintingAnimation(uid);
         }
 
+        // Update UI for anyone who has this console's UI open
         foreach (var actor in _uiSystem.GetActors(uid, SafetyDepositConsoleUiKey.Key))
         {
             UpdateUI(uid, component, actor);

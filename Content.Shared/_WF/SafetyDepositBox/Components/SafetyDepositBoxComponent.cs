@@ -1,4 +1,3 @@
-using Content.Shared.Chemistry.Reagent;
 using Content.Shared.Contraband;
 using Content.Shared.Storage;
 using Content.Shared.Whitelist;
@@ -38,14 +37,25 @@ public sealed partial class SafetyDepositBoxComponent : Component
     [DataField, ViewVariables(VVAccess.ReadWrite)]
     public string? OwnerName;
 
+    // Frontier: Saved records store the prototype ID, including this prefix for Syndicate boxes.
+    public const string SyndicatePrototypePrefix = "SyndicateSafetyDepositBox";
+
     /// <summary>
-    /// I think you get the idea.
+    /// Civilian counterpart used to price this Syndicate box.
     /// </summary>
-    [DataField(required:true), ViewVariables(VVAccess.ReadWrite)]
+    [DataField]
+    public EntProtoId? StandardPriceSource;
+
+    public bool IsSyndicate => StandardPriceSource.HasValue;
+
+    /// <summary>
+    /// Base purchase price for a civilian box.
+    /// </summary>
+    [DataField(required: true), ViewVariables(VVAccess.ReadWrite)]
     public int Cost;
 
     /// <summary>
-    /// Items the console refuses to persist when this box is deposited.
+    /// Frontier: Items the console refuses to persist when this box is deposited.
     /// </summary>
     [DataField]
     public EntityWhitelist? DepositBlacklist;
@@ -55,12 +65,6 @@ public sealed partial class SafetyDepositBoxComponent : Component
     /// </summary>
     [DataField]
     public HashSet<ProtoId<ContrabandSeverityPrototype>> BlockedDepositSeverities = new();
-
-    /// <summary>
-    /// Reagents that prevent the console from depositing this box.
-    /// </summary>
-    [DataField]
-    public HashSet<ProtoId<ReagentPrototype>> BlockedDepositReagents = new();
 }
 
 [Serializable, NetSerializable]
