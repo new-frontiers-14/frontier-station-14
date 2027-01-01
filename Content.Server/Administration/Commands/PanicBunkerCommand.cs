@@ -1,4 +1,4 @@
-﻿using Content.Shared.Administration;
+using Content.Shared.Administration;
 using Content.Shared.CCVar;
 using Robust.Shared.Configuration;
 using Robust.Shared.Console;
@@ -48,7 +48,7 @@ public sealed partial class PanicBunkerCommand : LocalizedCommands
 }
 
 [AdminCommand(AdminFlags.Server)]
-public sealed class PanicBunkerDisableWithAdminsCommand : LocalizedCommands
+public sealed partial class PanicBunkerDisableWithAdminsCommand : LocalizedCommands
 {
     [Dependency] private IConfigurationManager _cfg = default!;
 

@@ -45,7 +45,7 @@ public sealed partial class GhostKickManager
 }
 
 [AdminCommand(AdminFlags.Moderator)]
-public sealed class GhostKickCommand : LocalizedEntityCommands
+public sealed partial class GhostKickCommand : LocalizedEntityCommands
 {
     [Dependency] private IPlayerManager _playerManager = default!;
     [Dependency] private GhostKickManager _ghostKick = default!;
