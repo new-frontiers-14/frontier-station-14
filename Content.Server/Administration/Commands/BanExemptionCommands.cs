@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using System.Text;
 using Content.Server.Database;
 using Content.Shared.Administration;
@@ -62,7 +62,7 @@ public sealed partial class BanExemptionUpdateCommand : LocalizedCommands
 }
 
 [AdminCommand(AdminFlags.Ban)]
-public sealed class BanExemptionGetCommand : LocalizedCommands
+public sealed partial class BanExemptionGetCommand : LocalizedCommands
 {
     [Dependency] private IServerDbManager _dbManager = default!;
     [Dependency] private IPlayerLocator _playerLocator = default!;

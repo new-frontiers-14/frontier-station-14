@@ -174,7 +174,7 @@ public sealed partial class MailToCommand : LocalizedCommands // Frontier: ICons
 }
 
 [AdminCommand(AdminFlags.Fun)]
-public sealed class MailNowCommand : IConsoleCommand
+public sealed partial class MailNowCommand : IConsoleCommand
 {
     public string Command => "mailnow";
     public string Description => Loc.GetString("command-mailnow");
