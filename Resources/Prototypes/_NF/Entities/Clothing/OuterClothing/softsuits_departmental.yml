@@ -6,6 +6,7 @@
   components:
   - type: Tag
     tags:
+    - SuitEVA
     - MonkeyWearable #arcadia and LVHI bugged for monkeys
     - ScurretWearable
   - type: Sprite
@@ -79,7 +80,7 @@
     enabled: false
     radius: 6
     energy: 1
-    mask: /Textures/Effects/LightMasks/cone.png
+    lightMask: ConeSingle
     autoRot: true
     netsync: false
   - type: CatWearable
@@ -306,7 +307,7 @@
   - type: ToggleableClothing
     clothingPrototype: ClothingHeadEVAHelmetSr
   - type: CatWearable
-  
+
 - type: entity
   parent: NFDepartmentalEVASuit
   id: ClothingOuterEVASuitCC
