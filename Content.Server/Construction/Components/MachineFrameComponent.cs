@@ -45,5 +45,10 @@ namespace Content.Server.Construction.Components
 
         [ViewVariables]
         public Container PartContainer = default!;
+
+        // Mono - sets the framesize of boards it accepts.
+        [DataField]
+        public MachineFrameSize FrameSize = MachineFrameSize.Machine1x1; // Frontier: string?<MachineFrameSize
+        // End Mono
     }
 }

@@ -151,6 +151,16 @@ public sealed partial class MachineFrameSystem : EntitySystem
         if (!TryComp<MachineBoardComponent>(used, out var machineBoard))
             return false;
 
+        // Mono - board and frame matching
+        // Frontier: simplified logic due to different FrameSize type
+        if (machineBoard.FrameSize != component.FrameSize)
+        {
+            _popupSystem.PopupEntity(Loc.GetString("machine-frame-board-wrong-size"), uid);
+            return true;
+        }
+        // End Frontier
+        // End Mono
+
         if (!_container.TryRemoveFromContainer(used))
             return false;
 
