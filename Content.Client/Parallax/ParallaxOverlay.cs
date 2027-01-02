@@ -1,8 +1,9 @@
 using System.Numerics;
 using Content.Client.Parallax.Managers;
 using Content.Shared.CCVar;
+using Content.Shared._NF.CCVar; // Frontier
 using Content.Shared.Parallax.Biomes;
-using Robust.Client.GameObjects;
+// Frontier: Robust.Client.GameObjects;<[Removed]
 using Robust.Client.Graphics;
 using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
@@ -69,16 +70,31 @@ public sealed partial class ParallaxOverlay : Overlay
             // Size of the texture in world units.
             var size = (tex.Size / (float) EyeManager.PixelsPerMeter) * layer.Config.Scale;
 
+            // Frontier: Parallax accessibility options
+            var slownessConfig = layer.Config.Slowness;
+            var timeMultiplier = realTime;
+            if (_configurationManager.GetCVar(NFCCVars.ParallaxAccessibilitySetting) == "Map-Bound")
+            {
+                slownessConfig = 0f;
+                timeMultiplier = 1f;
+            }
+            else if (_configurationManager.GetCVar(NFCCVars.ParallaxAccessibilitySetting) == "Player-Bound")
+            {
+                slownessConfig = 1f;
+                timeMultiplier = 1f;
+            }
+            // End Frontier
+
             // The "home" position is the effective origin of this layer.
             // Parallax shifting is relative to the home, and shifts away from the home and towards the Eye centre.
             // The effects of this are such that a slowness of 1 anchors the layer to the centre of the screen, while a slowness of 0 anchors the layer to the world.
             // (For values 0.0 to 1.0 this is in effect a lerp, but it's deliberately unclamped.)
             // The ParallaxAnchor adapts the parallax for station positioning and possibly map-specific tweaks.
             var home = layer.Config.WorldHomePosition + _manager.ParallaxAnchor;
-            var scrolled = layer.Config.Scrolling * realTime;
+            var scrolled = layer.Config.Scrolling * timeMultiplier; // Frontier: realTime<timeMultiplier
 
             // Origin - start with the parallax shift itself.
-            var originBL = (position - home) * layer.Config.Slowness + scrolled;
+            var originBL = (position - home) * slownessConfig + scrolled; // Frontier: layer.Config.Slowness<slownessConfig
 
             // Place at the home.
             originBL += home;
