@@ -16,8 +16,8 @@ namespace Content.Server.StationEvents.Events;
 
 public sealed partial class BluespaceCargoRule : StationEventSystem<BluespaceCargoRuleComponent>
 {
-    [Dependency] private IConfigurationManager _configuration = default!;
     [Dependency] private AtmosphereSystem _atmosphere = default!;
+    [Dependency] private IConfigurationManager _configuration = default!;
     [Dependency] private IRobustRandom _random = default!;
     [Dependency] private MapSystem _map = default!;
 
