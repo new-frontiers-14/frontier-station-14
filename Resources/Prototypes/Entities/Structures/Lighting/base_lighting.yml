@@ -36,7 +36,7 @@
     energy: 0.8
     radius: 10
     softness: 1
-    offset: "0, -0.5"
+    offset: "0, 0.495"
   - type: Damageable
     damageContainer: Inorganic
     damageModifierSet: Metallic
@@ -51,7 +51,7 @@
       fix1:
         shape:
           !type:PhysShapeAabb
-          bounds: "-0.4,0.5,0.4,0.35"
+          bounds: "-0.4,0.35,0.4,0.5"
         density: 190
         mask:
         - None
@@ -275,7 +275,7 @@
         fix1:
           shape:
             !type:PhysShapeAabb
-            bounds: "-0.1,0.5,0.1,0.255"
+            bounds: "-0.1,0.255,0.1,0.5"
           density: 190
           mask:
           - None
@@ -321,7 +321,7 @@
     enabled: false
   - type: PointLight
     enabled: false
-    offset: "0, -0.5"
+    offset: "0, 0.495"
   - type: ContainerContainer
     containers:
       light_bulb: !type:ContainerSlot

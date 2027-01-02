@@ -167,7 +167,7 @@ public partial class SharedBodySystem
         Entity<BodyComponent?> entity)
         where T : IComponent
     {
-        if (!Resolve(entity, ref entity.Comp))
+        if (!Resolve(entity, ref entity.Comp, logMissing: false))
             return new List<Entity<T, OrganComponent>>();
 
         var query = GetEntityQuery<T>();
