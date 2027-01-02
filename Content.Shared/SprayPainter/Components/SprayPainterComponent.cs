@@ -106,6 +106,12 @@ public sealed partial class SprayPainterComponent : Component
     [DataField]
     public SoundSpecifier SoundSwitchDecalMode = new SoundPathSpecifier("/Audio/Machines/quickbeep.ogg", AudioParams.Default.WithVolume(1.5f));
 
+    /// <summary>
+    /// Whether the decal color picker is currently active.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public bool ColorPickerEnabled = false;
+
     // Frontier start
     /// <summary>
     /// A list of decal tags that are hidden in the painter.
