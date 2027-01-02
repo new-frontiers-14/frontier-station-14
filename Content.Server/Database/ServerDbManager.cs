@@ -367,6 +367,24 @@ namespace Content.Server.Database
         Task SendNotification(DatabaseNotification notification);
 
         #endregion
+
+        #region Wayfarer Safety Deposit Box
+
+        Task<WayfarerSafetyDepositBox?> PurchaseSafetyDepositBox(Guid ownerUserId, int characterIndex, string ownerName, string boxSize,
+            int purchasePrice, int roundId, int boxLimit, CancellationToken cancel = default);
+        Task<bool> ReissueLostSafetyDepositBox(Guid boxId, Guid replacementId, Guid ownerUserId, int characterIndex, int roundId, CancellationToken cancel = default);
+        Task<List<WayfarerSafetyDepositBox>> GetPlayerSafetyDepositBoxes(Guid ownerUserId, int characterIndex, CancellationToken cancel = default);
+        Task<WayfarerSafetyDepositBox?> GetSafetyDepositBox(Guid boxId, CancellationToken cancel = default);
+        Task<bool> TransferSafetyDepositBox(Guid boxId, Guid previousOwner, int previousSlot, string boxSize, Guid recipient,
+            int recipientSlot, string recipientName, int boxLimit, int roundId, CancellationToken cancel = default);
+        Task<bool> DepositSafetyDepositBoxItems(Guid boxId, List<string> entityDataList, int roundId, CancellationToken cancel = default);
+        Task UpdateSafetyDepositBoxNickname(Guid boxId, string? nickname, CancellationToken cancel = default);
+        Task ClearSafetyDepositBoxItems(Guid boxId, int roundId, CancellationToken cancel = default);
+        Task<int> DeleteStaleSafetyDepositBoxes(int daysStale, CancellationToken cancel = default);
+        Task DeleteSafetyDepositBox(Guid boxId, CancellationToken cancel = default);
+        Task<bool> DeleteSafetyDepositBoxItem(Guid boxId, int itemId, CancellationToken cancel = default);
+
+        #endregion
     }
 
     /// <summary>
@@ -1093,6 +1111,83 @@ namespace Content.Server.Database
             DbWriteOpsMetric.Inc();
             return RunDbCommand(() => _db.SendNotification(notification));
         }
+
+        #region Wayfarer Safety Deposit Box
+
+        public Task<WayfarerSafetyDepositBox?> PurchaseSafetyDepositBox(Guid ownerUserId, int characterIndex, string ownerName, string boxSize,
+            int purchasePrice, int roundId, int boxLimit, CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.PurchaseSafetyDepositBox(ownerUserId, characterIndex, ownerName, boxSize,
+                purchasePrice, roundId, boxLimit, cancel));
+        }
+
+        public Task<bool> ReissueLostSafetyDepositBox(Guid boxId, Guid replacementId, Guid ownerUserId, int characterIndex, int roundId, CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.ReissueLostSafetyDepositBox(boxId, replacementId, ownerUserId, characterIndex, roundId, cancel));
+        }
+
+        public Task<List<WayfarerSafetyDepositBox>> GetPlayerSafetyDepositBoxes(Guid ownerUserId, int characterIndex, CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.GetPlayerSafetyDepositBoxes(ownerUserId, characterIndex, cancel));
+        }
+
+        public Task<WayfarerSafetyDepositBox?> GetSafetyDepositBox(Guid boxId, CancellationToken cancel = default)
+        {
+            DbReadOpsMetric.Inc();
+            return RunDbCommand(() => _db.GetSafetyDepositBox(boxId, cancel));
+        }
+        // Frontier: Database interfacing of box operation for console/admin commands
+        public Task<bool> TransferSafetyDepositBox(Guid boxId, Guid previousOwner, int previousSlot, string boxSize, Guid recipient,
+            int recipientSlot, string recipientName, int boxLimit, int roundId, CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.TransferSafetyDepositBox(boxId, previousOwner, previousSlot, boxSize,
+                recipient, recipientSlot, recipientName, boxLimit, roundId, cancel));
+        }
+
+        public Task<bool> DepositSafetyDepositBoxItems(Guid boxId, List<string> entityDataList, int roundId, CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.DepositSafetyDepositBoxItems(boxId, entityDataList, roundId, cancel));
+        }
+
+        public Task UpdateSafetyDepositBoxNickname(Guid boxId, string? nickname, CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.UpdateSafetyDepositBoxNickname(boxId, nickname, cancel));
+        }
+
+        public Task ClearSafetyDepositBoxItems(Guid boxId, int roundId, CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.ClearSafetyDepositBoxItems(boxId, roundId, cancel));
+        }
+
+        public Task<int> DeleteStaleSafetyDepositBoxes(int daysStale, CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.DeleteStaleSafetyDepositBoxes(daysStale, cancel));
+        }
+
+        public Task DeleteSafetyDepositBox(Guid boxId, CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.DeleteSafetyDepositBox(boxId, cancel));
+        }
+
+        public Task<bool> DeleteSafetyDepositBoxItem(
+            Guid boxId,
+            int itemId,
+            CancellationToken cancel = default)
+        {
+            DbWriteOpsMetric.Inc();
+            return RunDbCommand(() => _db.DeleteSafetyDepositBoxItem(boxId, itemId, cancel));
+        }
+
+        #endregion
 
         private async void HandleDatabaseNotification(DatabaseNotification notification)
         {

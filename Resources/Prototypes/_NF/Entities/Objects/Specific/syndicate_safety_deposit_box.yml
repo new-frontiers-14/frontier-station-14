@@ -1,0 +1,162 @@
+- type: entity
+  id: SyndicateSafetyDepositBoxBase
+  abstract: true
+  parent: [SafetyDepositBoxBase, BaseC3SyndicateContraband]
+  components:
+  - type: Tag
+    tags:
+    - SafetyDepositBox
+    - SyndicateSafetyDepositBox
+  - type: SafetyDepositBox
+    cost: 0
+    depositBlacklist:
+      components:
+      - Blueprint
+      - XenoArtifact
+      - MobState
+      - NFShipyardVoucher
+      - SafetyDepositBox
+
+- type: entity
+  id: SyndicateSafetyDepositBox
+  parent: SyndicateSafetyDepositBoxBase
+  name: Syndicate safety deposit box
+  description: A clandestine deposit box for storing contraband. Can hold 2x2 items and is capable of storing small-sized objects.
+  components:
+  - type: Sprite
+    sprite: _NF/Objects/Storage/Cases/syndicate_depositbox.rsi
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
+  - type: Item
+    size: Small
+    sprite: _NF/Objects/Storage/Cases/syndicate_depositbox.rsi
+  - type: SafetyDepositBox
+    standardPriceSource: SafetyDepositBox
+  - type: Storage
+    maxItemSize: Small
+    grid:
+    - 0,0,1,1
+
+- type: entity
+  id: SyndicateSafetyDepositBoxMedium
+  parent: SyndicateSafetyDepositBoxBase
+  name: Syndicate medium safety deposit box
+  description: A medium clandestine deposit box for storing contraband. Can hold 3x3 items and is capable of storing normal-sized objects.
+  components:
+  - type: Sprite
+    sprite: _NF/Objects/Storage/Cases/syndicate_medium_depositbox.rsi
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
+  - type: Item
+    size: Normal
+    sprite: _NF/Objects/Storage/Cases/syndicate_medium_depositbox.rsi
+  - type: SafetyDepositBox
+    standardPriceSource: SafetyDepositBoxMedium
+  - type: Storage
+    maxItemSize: Normal
+    grid:
+    - 0,0,2,2
+
+- type: entity
+  id: SyndicateSafetyDepositBoxLarge
+  parent: SyndicateSafetyDepositBoxBase
+  name: Syndicate large safety deposit box
+  description: A large clandestine deposit box for storing contraband. Can hold 4x4 items and is capable of storing large-sized objects.
+  components:
+  - type: MultiHandedItem
+  - type: Sprite
+    sprite: _NF/Objects/Storage/Cases/syndicate_large_depositbox.rsi
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
+  - type: Item
+    size: Large
+    sprite: _NF/Objects/Storage/Cases/syndicate_large_depositbox.rsi
+  - type: SafetyDepositBox
+    standardPriceSource: SafetyDepositBoxLarge
+  - type: Storage
+    maxItemSize: Large
+    grid:
+    - 0,0,3,3
+
+- type: entity
+  id: SyndicateSafetyDepositBoxHeavy
+  parent: SyndicateSafetyDepositBoxBase
+  name: Syndicate heavy safety deposit box
+  description: A heavy clandestine deposit box for storing contraband. Can hold 5x5 items and is capable of storing ginormous-sized objects.
+  components:
+  - type: MultiHandedItem
+  - type: Sprite
+    sprite: _NF/Objects/Storage/Cases/syndicate_heavy_depositbox.rsi
+    layers:
+    - map: [base]
+      state: icon
+    - state: unshaded
+      shader: unshaded
+  - type: Item
+    size: Ginormous
+    sprite: _NF/Objects/Storage/Cases/syndicate_heavy_depositbox.rsi
+  - type: SafetyDepositBox
+    standardPriceSource: SafetyDepositBoxHeavy
+  - type: Storage
+    maxItemSize: Ginormous
+    grid:
+    - 0,0,4,4
+
+- type: entity
+  id: SyndicateSafetyDepositConsole
+  parent: SafetyDepositConsole
+  name: Syndicate safety deposit box console
+  description: A suspiciously red console for purchasing and managing safety deposit boxes, and a sticker that says NO REFUNDS IF LOST.
+  components:
+  - type: Sprite
+    netsync: false
+    noRot: true
+    sprite: _NF/Structures/Machines/atm/illegal_depositatm.rsi # Need a new sprite for it, so does _Triad.
+    layers:
+    - map: ["computerLayerBody"]
+      state: icon
+    - map: ["enum.SafetyDepositConsoleVisualLayers.Printing"]
+      state: illegal_printing
+      visible: false
+    - map: ["computerLayerScreen"]
+      state: unshaded
+  - type: SafetyDepositConsole
+    syndicate: true
+    boxSlot:
+      name: safety-deposit-console-boxSlot
+      insertSound: /Audio/Machines/scanning.ogg
+      ejectSound: /Audio/Machines/tray_eject.ogg
+      ejectOnBreak: true
+      swap: false
+      whitelist:
+        tags:
+        - SafetyDepositBox
+  - type: Computer
+    board: SafetyDepositConsoleCircuitboard
+  - type: ItemSlots
+  - type: ContainerContainer
+    containers:
+      board: !type:Container
+      safety-deposit-console-boxSlot: !type:ContainerSlot
+  - type: ActivatableUIRequiresPower
+  - type: ActivatableUI
+    singleUser: true
+    key: enum.SafetyDepositConsoleUiKey.Key
+  - type: InteractionOutline
+  - type: UserInterface
+    interfaces:
+      enum.SafetyDepositConsoleUiKey.Key:
+        type: SafetyDepositConsoleBoundUserInterface
+  - type: Anchorable
+  - type: Pullable
+  - type: BindToStation
+  - type: DisableToolUse

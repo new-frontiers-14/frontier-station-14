@@ -304,4 +304,11 @@ public sealed class NFCCVars
     /// </summary>
     public static readonly CVarDef<int> ConstructionMaxGhostsPerTile =
         CVarDef.Create("construction.max_ghosts_per_tile", 6, CVar.SERVER | CVar.REPLICATED | CVar.ARCHIVE);
+
+    /// <summary>
+    /// Maximum total safety deposit boxes owned by a character.
+    /// PR Credit: Port Triad's safety deposit box limit under the Frontier CVar prefix.
+    /// </summary>
+    public static readonly CVarDef<int> SafetyBoxLimit =
+    CVarDef.Create("nf.safety_box_limit", 4, CVar.REPLICATED);
 }
