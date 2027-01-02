@@ -126,6 +126,7 @@ public sealed partial class SimpleRadialMenu : RadialMenu
             : new RadialMenuButton();
         button.SetSize = new Vector2(64f, 64f);
         button.ToolTip = model.ToolTip;
+        button.TooltipDelay = 0.0f; // Frontier - no delay on tooltips in radial menus
         var imageControl = model.IconSpecifier switch
         {
             RadialMenuTextureIconSpecifier textureSpecifier => CreateTexture(textureSpecifier.Sprite, sprites),
