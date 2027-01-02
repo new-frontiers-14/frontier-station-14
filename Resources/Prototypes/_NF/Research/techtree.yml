@@ -1899,6 +1899,23 @@
   position: 3, 41
 
 - type: technology
+  id: NFGrenadeLauncherShells
+  name: nf-research-technology-grenade-launcher-shells
+  entityIcon: NFGrenadeFrag
+  discipline: NFArsenalMercenary
+  tier: 1
+  cost: 5000
+  recipeUnlocks:
+  - NFMagazineGrenadeEmpty
+  - NFGrenadeFlash
+  - NFGrenadeEMP
+  - NFGrenadeFrag
+  - NFGrenadeBlast
+  technologyPrerequisites:
+  - NFExplosiveTechnology
+  position: 4, 41
+
+- type: technology
   id: NFDeterrenceTechnologies
   name: nf-research-technology-deterrence
   entityIcon: HoloprojectorField
@@ -1959,9 +1976,6 @@
   - PowerCageSmall
   - PowerCageMedium
   - PowerCageHigh
-  - NFMagazineGrenadeEmpty
-  - NFGrenadeFlash
-  - NFGrenadeEMP
   prerequisiteLineType: Tree
   technologyPrerequisites:
   - NFImprovedSalvageWeapons
