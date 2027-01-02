@@ -4,6 +4,29 @@
   categories: [ HideSpawnMenu ]
   components:
   - type: NFAdventureRule
+  - type: NFRiverConfig # Assigning all default datafields here redundantly, for easy YAML-side reference. This component has data safety measures, which will quietly clamp values.
+    useSpaceRivers: true # Whether to use Space Rivers
+    riverSegmentLength: 250.0 # Defines the default length of river segments.
+    riverNodeType: SpaceRiverNode # Defines which type of Node to use. Takes the entity id.
+    arterialRiverPairMaxBoundingAngle: 45.0 # Defines how far from the centre-line between two 'wells' arterial rivers can diverge with angles originating from ~the wells at set angles in degrees.
+    arterialRiverCrossingLength: 100.0 # Defines the length of river crossings in Arterial River Generation.
+    arterialRiverExpectedNodeRange: 40.0 # The expected range of nodes used for Arterial Rivers (The higher this value, the more aggressively arterial rivers seek to avoid eachother.)
+    arterialRiverMaxSegmentDriftModifier: 1.0 # Defines how far arterial rivers can diverge laterally as a percentage of riverSegmentLength. Higher numbers means more aggressive curves.
+    tributaryMinAngleFromExistingRiver: 45.0 # Defines the closest angle in degrees tributaries branching off of existing rivers can branch off at.
+    tributaryMaxAngle: 70.0 # Defines the max positive and negative angle in degrees at which tributaries can meander.
+    tributaryMinLength: 3 # The minimum length in segments a tributary can be.
+    tributaryMaxLength: 20 # The length a tributary will be if it does not connect to another river first.
+    wellType: SpaceRiverWell # Defines which type of well to use. Takes the entity id.
+    wellNodeAmount: 16 # Defines the number of river-nodes a Well is made out of.
+    wellMaxExitAngle: 60.0 # Defines the maximum angle in degrees at which arterial rivers connect to the well's river ring.
+    wellRadius: 200.0 # Defines the radius of all wells.
+    worldGenPOIConnectionRange: 3000.0 # Determines within which distance in metres POIs connect to eachother through arterial rivers.
+    worldGenMaxTributaries: 30 # Determines how many Tributaries will be generated at most.
+    worldGenMaxWells: 20 # Determines the maximum number of wells that can be generated. Wells surrounding POIs count towards this limit.
+    worldGenGhostWellExclusionRange: 1000.0 # The minimum distance in metres that Ghost Wells need to be away from existing wells in order to generate successfully.
+    worldGenGhostWellMinDistance: 6000.0 # The minimum distance from Frontier Outpost that Ghost Wells can spawn.
+    worldGenGhostWellMaxDistance: 8000.0 # The maximum distance from Frontier Outpost that Ghost Wells can spawn.
+
 
 - type: entity
   id: BluespaceEventScheduler
