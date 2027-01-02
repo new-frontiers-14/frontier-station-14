@@ -1,0 +1,44 @@
+# Author Info
+# GitHub:
+# Discord:
+
+# Maintainer Info
+# GitHub:
+# Discord:
+
+# Shuttle Notes:
+#
+- type: vessel
+  id: Spearhead
+  parent: BaseVessel
+  name: NT Spearhead
+  description: The Spearhead is the light troop carrier fitted for carrying valuable cargo or escort of important clients. Popular among small Mercenary Corporations and Private Security personnel.
+  price: 35000 # 32442 + 1622 (5%) = 34064 round up to 35000
+  category: Medium
+  group: Shipyard
+  shuttlePath: /Maps/_NF/Shuttles/spearhead.yml
+  guidebookPage: ShipyardSpearhead
+  class:
+  - Civilian
+  engine:
+  - Uranium
+
+- type: gameMap
+  id: Spearhead
+  mapName: 'NT Spearhead'
+  mapPath: /Maps/_NF/Shuttles/spearhead.yml
+  minPlayers: 0
+  stations:
+    Spearhead:
+      stationProto: StandardFrontierVessel
+      components:
+        - type: StationNameSetup
+          mapNameTemplate: 'Spearhead {1}'
+          nameGenerator:
+            !type:NanotrasenNameGenerator
+            prefixCreator: '14'
+        - type: StationJobs
+          availableJobs:
+            ContractorInterview: [ 0, 0 ]
+            PilotInterview: [ 0, 0 ]
+            MercenaryInterview: [ 0, 0 ]
