@@ -1,27 +1,15 @@
-- type: job
+- type: job 
   id: Bailiff
   name: job-name-bailiff
   description: job-description-bailiff
   playTimeTracker: JobWarden
   requirements:
-    - !type:OverallPlaytimeRequirement
-      time: 108000 # 30 hours
-    - !type:DepartmentTimeRequirement
-      department: Security
-      time: 64800 # 18 hours
+    - !type:RoleTimeRequirement
+      role: JobSecurityCadet
+      time: 21600 # 6 hours as cadet
     - !type:RoleTimeRequirement
       role: JobSeniorOfficer
-      time: 21600 # 6 hours
-  alternateRequirementSets:
-    longerPlaytimeLessSec:
-    - !type:OverallPlaytimeRequirement
-      time: 720000 # 200 hours
-    - !type:DepartmentTimeRequirement
-      department: Security
-      time: 43200 # 12 hours
-    - !type:RoleTimeRequirement
-      role: JobSeniorOfficer
-      time: 21600 # 6 hours
+      time: 43200 # 12 hours as Sergeant
   startingGear: BailiffGear
   icon: JobIconBailiff
   supervisors: job-supervisors-sheriff

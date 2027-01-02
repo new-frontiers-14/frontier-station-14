@@ -4,18 +4,12 @@
   description: job-description-nf-detective
   playTimeTracker: JobDetective
   requirements:
-    - !type:OverallPlaytimeRequirement
-      time: 43200 # 12 hours
-    - !type:DepartmentTimeRequirement
-      department: Security
-      time: 21600 # 6 hours
-  alternateRequirementSets:
-    longerPlaytimeLessSec:
-    - !type:OverallPlaytimeRequirement
-      time: 360000 # 100 hours
+    - !type:RoleTimeRequirement
+      role: JobSecurityCadet
+      time: 21600 # 6 hours as cadet
     - !type:RoleTimeRequirement
       role: JobSecurityOfficer
-      time: 10800 # 3 hours as deputy
+      time: 21600 # 6 hours as deputy
   startingGear: NFDetectiveGear
   icon: JobIconNFDetective
   supervisors: job-supervisors-bailiff
