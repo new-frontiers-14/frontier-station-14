@@ -12,6 +12,7 @@ public sealed partial class WaddleAnimationSystem : SharedWaddleAnimationSystem
 {
     [Dependency] private AnimationPlayerSystem _animation = default!;
     [Dependency] private StandingStateSystem _standing = default!; //imp edit
+    [Dependency] private SpriteSystem _sprite = default!; //frontier edit
 
     public override void Initialize()
     {
@@ -61,8 +62,9 @@ public sealed partial class WaddleAnimationSystem : SharedWaddleAnimationSystem
         if (_standing.IsDown(ent.Owner))
             return;
 
-        sprite.Offset = new Vector2();
-        sprite.Rotation = Angle.FromDegrees(0);
+        // Frontier: use SpriteSystem
+        _sprite.SetOffset((ent.Owner, sprite), new Vector2());
+        _sprite.SetRotation((ent.Owner, sprite), Angle.FromDegrees(0));
     }
 
     private void PlayAnimation(Entity<WaddleAnimationComponent> ent)

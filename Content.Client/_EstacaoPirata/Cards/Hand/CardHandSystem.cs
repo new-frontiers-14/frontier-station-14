@@ -11,9 +11,11 @@ namespace Content.Client._EstacaoPirata.Cards.Hand;
 /// </summary>
 public sealed partial class CardHandSystem : EntitySystem
 {
-    private readonly Dictionary<Entity<CardHandComponent>, int> _notInit = [];
-    [Dependency] private CardSpriteSystem _cardSpriteSystem = default!;
 
+    [Dependency] private CardSpriteSystem _cardSpriteSystem = default!;
+    [Dependency] private SpriteSystem _sprite = default!;
+
+    private readonly Dictionary<Entity<CardHandComponent>, int> _notInit = [];
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -49,7 +51,7 @@ public sealed partial class CardHandSystem : EntitySystem
     {
         layer = null;
         if (!TryComp(card, out SpriteComponent? cardSprite)
-            || !cardSprite.TryGetLayer(0, out var l))
+            || !_sprite.TryGetLayer((card, cardSprite), 0, out var l, true)) //Frontier: use SpriteSystem
             return false;
 
         layer = l;
@@ -78,10 +80,12 @@ public sealed partial class CardHandSystem : EntitySystem
         if (cardCount <= 0)
         {
             // Placeholder - we need to have a valid sprite.
-            sprite.LayerSetVisible(0, true);
-            sprite.LayerSetState(0, "singlecard_down_black");
-            sprite.LayerSetOffset(0, new Vector2(0f, 0f));
-            sprite.LayerSetScale(0, new Vector2(1f, 1f));
+            //Frontier: use SystemSprite
+            _sprite.LayerSetVisible((uid, sprite), 0, true);
+            _sprite.LayerSetRsiState((uid, sprite), 0, "singlecard_down_black");
+            _sprite.LayerSetOffset((uid, sprite), 0, new Vector2(0f, 0f));
+            _sprite.LayerSetScale((uid, sprite), 0, new Vector2(1f, 1f));
+            //End Frontier
         }
         else if (cardCount == 1)
         {
@@ -90,9 +94,11 @@ public sealed partial class CardHandSystem : EntitySystem
                 cardCount,
                 (sprt, cardIndex, layerIndex) =>
                 {
-                    sprt.Comp.LayerSetRotation(layerIndex, Angle.FromDegrees(0));
-                    sprt.Comp.LayerSetOffset(layerIndex, new Vector2(0, 0.10f));
-                    sprt.Comp.LayerSetScale(layerIndex, new Vector2(comp.Scale, comp.Scale));
+                    //Frontier: use SystemSprite
+                    _sprite.LayerSetRotation((uid, sprite), layerIndex, Angle.FromDegrees(0));
+                    _sprite.LayerSetOffset((uid, sprite), layerIndex, new Vector2(0, 0.10f));
+                    _sprite.LayerSetScale((uid, sprite), layerIndex, new Vector2(comp.Scale, comp.Scale));
+                    //End Frontier
                     return true;
                 }
             );
@@ -111,15 +117,16 @@ public sealed partial class CardHandSystem : EntitySystem
                     var x = (-(comp.XOffset / 2)) + cardIndex * intervalSize;
                     var y = -(x * x) + 0.10f;
 
-                    sprt.Comp.LayerSetRotation(layerIndex, Angle.FromDegrees(-angle));
-                    sprt.Comp.LayerSetOffset(layerIndex, new Vector2(x, y));
-                    sprt.Comp.LayerSetScale(layerIndex, new Vector2(comp.Scale, comp.Scale));
+                    //Frontier: use SystemSprite
+                    _sprite.LayerSetRotation((uid, sprite), layerIndex, Angle.FromDegrees(-angle));
+                    _sprite.LayerSetOffset((uid, sprite), layerIndex, new Vector2(x, y));
+                    _sprite.LayerSetScale((uid, sprite), layerIndex, new Vector2(comp.Scale, comp.Scale));
                     return true;
+                    //End Frontier
                 }
             );
         }
     }
-
 
     private void OnStackUpdate(CardStackQuantityChangeEvent args)
     {

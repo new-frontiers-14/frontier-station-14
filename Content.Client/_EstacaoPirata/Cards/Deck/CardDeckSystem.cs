@@ -11,9 +11,10 @@ namespace Content.Client._EstacaoPirata.Cards.Deck;
 /// </summary>
 public sealed partial class CardDeckSystem : EntitySystem
 {
-    private readonly Dictionary<Entity<CardDeckComponent>, int> _notInitialized = [];
     [Dependency] private CardSpriteSystem _cardSpriteSystem = default!;
+    [Dependency] private SpriteSystem _sprite = default!; //Frontier
 
+    private readonly Dictionary<Entity<CardDeckComponent>, int> _notInitialized = [];
 
     /// <inheritdoc/>
     public override void Initialize()
@@ -56,15 +57,13 @@ public sealed partial class CardDeckSystem : EntitySystem
             UpdateSprite(ent.Owner, ent.Comp);
             _notInitialized.Remove(ent);
         }
-
     }
-
 
     private bool TryGetCardLayer(EntityUid card, out SpriteComponent.Layer? layer)
     {
         layer = null;
         if (!TryComp(card, out SpriteComponent? cardSprite)
-            || !cardSprite.TryGetLayer(0, out var l))
+            || !_sprite.TryGetLayer((card, cardSprite), 0, out var l, true))//Frontier: use SpriteSystem
             return false;
 
         layer = l;
@@ -92,9 +91,11 @@ public sealed partial class CardDeckSystem : EntitySystem
             comp.CardLimit,
             (_, cardIndex, layerIndex) =>
             {
-                sprite.LayerSetRotation(layerIndex, Angle.FromDegrees(90));
-                sprite.LayerSetOffset(layerIndex, new Vector2(0, (comp.YOffset * cardIndex)));
-                sprite.LayerSetScale(layerIndex, new Vector2(comp.Scale, comp.Scale));
+                //Frontier: use SpriteSystem
+                _sprite.LayerSetRotation((uid, sprite), layerIndex, Angle.FromDegrees(90));
+                _sprite.LayerSetOffset((uid, sprite), layerIndex, new Vector2(0, (comp.YOffset * cardIndex)));
+                _sprite.LayerSetScale((uid, sprite), layerIndex, new Vector2(comp.Scale, comp.Scale));
+                //End Frontier
                 return true;
             }
         );
