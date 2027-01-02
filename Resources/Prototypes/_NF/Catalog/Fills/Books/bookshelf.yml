@@ -1,0 +1,18 @@
+- type: entityTable
+  id: NFBookshelfShipEntityTable
+  table: !type:AllSelector
+    children:
+    # Randomly generated books
+    - id: BookRandomStory
+      amount: !type:RangeNumberSelector
+        range: 5, 8
+    # Guidebooks
+    - !type:NestedSelector
+      rolls: !type:RangeNumberSelector
+        range: 1, 2
+      tableId: RandomGuidebookTable
+    # Handwritten books
+    - !type:NestedSelector
+      rolls: !type:RangeNumberSelector
+        range: 2, 3
+      tableId: RandomHandwrittenBookTable
