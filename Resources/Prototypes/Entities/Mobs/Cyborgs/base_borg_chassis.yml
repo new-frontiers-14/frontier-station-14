@@ -230,7 +230,7 @@
     spriteLayer: light
   - type: PointLight
     enabled: false # DeltaV - comment to prevent upstream removing, borg id chips
-    mask: /Textures/Effects/LightMasks/cone.png
+    lightMask: ConeSingle
     autoRot: true
     radius: 4
     netsync: false
@@ -548,7 +548,7 @@
     - Robotics
     # TODO: add Xenoborg guide (part 7 spoilers)
   # Frontier begin - ID chips replace this functionality
-  #- type: Access 
+  #- type: Access
   #  enabled: false
   #  tags:
   #  - Xenoborg

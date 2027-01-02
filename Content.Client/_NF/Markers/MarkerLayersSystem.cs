@@ -7,7 +7,7 @@ namespace Content.Client._NF.Markers;
 /// <summary>
 /// Shows and hides sprite layers depending on whether sandbox markers are visible.
 /// </summary>
-public sealed class MarkerLayersSystem : EntitySystem
+public sealed partial class MarkerLayersSystem : EntitySystem
 {
     [Dependency] private SpriteSystem _spriteSystem = default!;
 

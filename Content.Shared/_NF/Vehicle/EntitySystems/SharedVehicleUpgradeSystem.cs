@@ -5,7 +5,7 @@ using Robust.Shared.Utility;
 
 namespace Content.Shared._NF.Vehicle.EntitySystems;
 
-public abstract class SharedVehicleUpgradeSystem : EntitySystem
+public abstract partial class SharedVehicleUpgradeSystem : EntitySystem
 {
     [Dependency] private ExamineSystemShared _examine = default!;
 

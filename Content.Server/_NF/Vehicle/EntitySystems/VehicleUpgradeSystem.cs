@@ -9,7 +9,7 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Server._NF.Vehicle.EntitySystems;
 
-public sealed class VehicleUpgradeSystem : SharedVehicleUpgradeSystem
+public sealed partial class VehicleUpgradeSystem : SharedVehicleUpgradeSystem
 {
     [Dependency] private IPrototypeManager _prototypeManager = default!;
     [Dependency] private ContainerSystem _container = default!;

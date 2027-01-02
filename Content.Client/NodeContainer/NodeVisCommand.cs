@@ -1,4 +1,4 @@
-﻿using Content.Client.Administration.Managers;
+using Content.Client.Administration.Managers;
 using Content.Shared.Administration;
 using Robust.Shared.Console;
 
@@ -23,7 +23,7 @@ namespace Content.Client.NodeContainer
         }
     }
 
-    public sealed class NodeVisFilterCommand : LocalizedEntityCommands
+    public sealed partial class NodeVisFilterCommand : LocalizedEntityCommands
     {
         [Dependency] private NodeGroupSystem _nodeSystem = default!;
 
