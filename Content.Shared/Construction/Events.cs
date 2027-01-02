@@ -128,6 +128,58 @@ public sealed partial class ConstructionInteractDoAfterEvent : DoAfterEvent
     public override DoAfterEvent Clone() => this;
 }
 
+// Frontier
+/// <summary>
+///     Identifies a construction callback to resume when its DoAfter completes.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed partial class InitialConstructionDoAfterEvent : DoAfterEvent
+{
+    /// <summary>
+    ///     The dictionary key
+    /// </summary>
+    [DataField("constructionId")]
+    public int ConstructionId;
+
+    private InitialConstructionDoAfterEvent()
+    {
+    }
+
+    public InitialConstructionDoAfterEvent(int conKey)
+    {
+        ConstructionId = conKey;
+    }
+
+    public override DoAfterEvent Clone() => new InitialConstructionDoAfterEvent(ConstructionId);
+}
+
+[Serializable, NetSerializable]
+public sealed partial class SpawnAfterInteractDoAfterEvent : DoAfterEvent
+{
+    /// <summary>
+    ///     The location to validate and use when spawning.
+    /// </summary>
+    [DataField("clickLocation")]
+    public NetCoordinates ClickLocation;
+
+    private SpawnAfterInteractDoAfterEvent()
+    {
+    }
+
+    public SpawnAfterInteractDoAfterEvent(IEntityManager entManager, EntityCoordinates clickLocation)
+    {
+        ClickLocation = entManager.GetNetCoordinates(clickLocation);
+    }
+
+    private SpawnAfterInteractDoAfterEvent(NetCoordinates clickLocation)
+    {
+        ClickLocation = clickLocation;
+    }
+
+    public override DoAfterEvent Clone() => new SpawnAfterInteractDoAfterEvent(ClickLocation);
+}
+// End Frontier
+
 [Serializable, NetSerializable]
 public sealed partial class WelderRefineDoAfterEvent : SimpleDoAfterEvent
 {
