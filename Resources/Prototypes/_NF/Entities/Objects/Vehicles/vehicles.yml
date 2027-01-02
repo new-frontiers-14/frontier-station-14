@@ -59,7 +59,7 @@
     enabled: false
     radius: 3.5
     softness: 2
-    mask: /Textures/Effects/LightMasks/cone.png
+    lightMask: ConeSingle
     autoRot: true
   - type: RandomMetadata
     descriptionSegments: [DescriptionsATV]
@@ -95,7 +95,7 @@
       enabled: false
       radius: 3.5
       softness: 2
-      mask: /Textures/Effects/LightMasks/cone.png
+      lightMask: ConeSingle
       autoRot: true
     - type: ItemSlots
       slots:
@@ -265,6 +265,17 @@
   - type: PointLight
     radius: 7
     energy: 3
+  - type: ContainerContainer
+    containers:
+      machine_parts: !type:Container
+  - type: VehicleUpgrade
+    requirements:
+      Capacitor: 8
+    availableUpgrades:
+      Speed:
+        partType: Capacitor
+        # slightly smaller step from super to BS, still a noticeable speedup
+        upgradePerTier: [0.75, 1, 1.35, 1.70, 2]
 
 - type: entity
   parent: NFVehicleHoverbike
@@ -427,7 +438,7 @@
     enabled: false
     radius: 3.5
     softness: 2
-    mask: /Textures/Effects/LightMasks/cone.png
+    lightMask: ConeSingle
     autoRot: true
 
 - type: entity
@@ -524,6 +535,18 @@
       collection: NFVehicleHorn # resetting from the motorbike
       params:
         variation: 0.125
+  - type: ContainerContainer
+    containers:
+      storagebase: !type:Container
+      machine_parts: !type:Container
+  - type: VehicleUpgrade
+    requirements:
+      Capacitor: 8
+    availableUpgrades:
+      Speed:
+        partType: Capacitor
+        # slightly smaller step from super to BS, still a noticeable speedup
+        upgradePerTier: [0.75, 1, 1.35, 1.70, 2]
 
 - type: entity
   parent: VehicleHoverbikeMailcarrier
@@ -617,7 +640,7 @@
     radius: 7
     energy: 3
     color: "#FF4020"
-    mask: /Textures/Effects/LightMasks/double_cone.png
+    lightMask: ConeSingle
   - type: Tag
     tags:
       - DoorBumpOpener
@@ -833,7 +856,6 @@
   name: dumpster
   description: It only has one wheel!
   components:
-  - type: Timer
   - type: TimedSpawner
     prototypes:
     - SpawnGoblinMadeToolMalfunction

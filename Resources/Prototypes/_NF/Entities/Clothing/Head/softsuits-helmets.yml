@@ -61,7 +61,7 @@
     enabled: false
     radius: 6
     energy: 1
-    mask: /Textures/Effects/LightMasks/cone.png
+    lightMask: ConeSingle
     autoRot: true
     netsync: false
 
@@ -183,6 +183,37 @@
 
 - type: entity
   parent: ClothingHeadEVAHelmetWithLightBase
+  id: ClothingHeadEVAHelmetCC
+  name: centcomm EVA helmet
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    sprite: _NF/Clothing/Head/Helmets/eva_color.rsi
+    layers:
+    - state: icon-base
+      color: "#009100"
+    - state: icon-reinforced-points
+      color: "#3e3e48"
+    - state: icon-decals-02
+      color: "#f2b833"
+    - state: icon-visor
+      color: "#fbe6b8"
+  - type: Clothing
+    sprite: _NF/Clothing/Head/Helmets/eva_color.rsi
+    clothingVisuals:
+      head:
+      - state: equipped-head-base
+        color: "#009100"
+      - state: equipped-head-reinforced-points
+        color: "#3e3e48"
+      - state: equipped-head-decals-02
+        color: "#f2b833"
+      - state: equipped-head-visor
+        color: "#fbe6b8"
+  - type: CatWearable # Frontier
+
+- type: entity
+  parent: ClothingHeadEVAHelmetWithLightBase
   id: ClothingHeadEVAHelmetStc
   name: station traffic controller EVA helmet
   categories: [ HideSpawnMenu ]
@@ -278,7 +309,7 @@
     radius: 2 # These are rotating blinker lights meant as alarm lights/sirens rather than actual lighting
     energy: 2
     color: "#ff7f00"
-    mask: /Textures/Effects/LightMasks/double_cone.png
+    lightMask: ConeDouble
   - type: RotatingLight
     speed: 360
   - type: CatWearable # Frontier
@@ -435,7 +466,7 @@
     radius: 2 # These are rotating blinker lights meant as alarm lights/sirens rather than actual lighting
     energy: 2
     color: blue
-    mask: /Textures/Effects/LightMasks/double_cone.png
+    lightMask: ConeDouble
   - type: RotatingLight
     speed: 360
   - type: CatWearable # Frontier
@@ -843,7 +874,7 @@
     radius: 2 # These are rotating blinker lights meant as alarm lights/sirens rather than actual lighting
     energy: 2
     color: red
-    mask: /Textures/Effects/LightMasks/double_cone.png
+    lightMask: ConeDouble
   - type: RotatingLight
     speed: 360
   - type: CatWearable # Frontier
@@ -886,7 +917,7 @@
     enabled: false
     radius: 2 # These are rotating blinker lights meant as alarm lights/sirens rather than actual lighting
     energy: 2
-    mask: /Textures/_NF/Effects/LightMasks/skullmask.png
+    lightMask: Skull
   - type: RotatingLight
     speed: 360
   - type: CatWearable # Frontier

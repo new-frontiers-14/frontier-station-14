@@ -5,7 +5,8 @@ using Robust.Shared.Prototypes;
 
 namespace Content.Shared._NF.Shipyard.Prototypes;
 
-public abstract class AtmosphereDefinition
+[DataDefinition]
+public abstract partial class AtmosphereDefinition
 {
     [DataField]
     public float Temperature = Atmospherics.T20C;
@@ -15,10 +16,10 @@ public abstract class AtmosphereDefinition
 }
 
 [Prototype]
-public sealed class ShuttleAtmospherePrototype : AtmosphereDefinition, IPrototype
+public sealed partial class ShuttleAtmospherePrototype : AtmosphereDefinition, IPrototype
 {
     [IdDataField]
-    public string ID { get; } = default!;
+    public string ID { get; private set; } = default!;
 
     [DataField(required: true)]
     public string Name = string.Empty;
