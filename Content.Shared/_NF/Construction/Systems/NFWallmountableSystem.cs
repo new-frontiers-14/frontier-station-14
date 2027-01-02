@@ -126,6 +126,14 @@ public sealed partial class NFWallmountableSystem : EntitySystem
 
         _transform.SetLocalRotationNoLerp(spawn, angle);
 
+        if (ent.Comp.Removable)
+        {
+            var protoId = MetaData(ent).EntityPrototype?.ID;
+            if (protoId != null)
+            {
+                EnsureComp<NFWallmountRemovableComponent>(spawn).Item = new EntProtoId(protoId);
+            }
+        }
         QueueDel(ent);
     }
 
